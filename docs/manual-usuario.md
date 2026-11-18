@@ -1,7 +1,7 @@
 # Manual de usuario del panel Moncopulli
 
 Dirección: https://moncopulli-panel.itskay666.workers.dev
-Funciona en computador y en celular. Cada persona entra con su correo y contraseña.
+Funciona en computador y en celular, con el mismo diseño de la app móvil. Cada persona entra con su correo y contraseña (la misma cuenta sirve para la app Android).
 
 ## Qué puede hacer cada rol
 
@@ -23,7 +23,7 @@ Si un botón no aparece, es porque su rol no tiene esa acción.
 
 ## Resumen
 
-Al entrar se ven cuatro tarjetas. El borde rojo indica que algo requiere atención; el verde, que está en orden. Pulse una tarjeta para ir al detalle. Debajo aparecen los medicamentos bajo el mínimo, los lotes por vencer y los últimos tratamientos.
+Al entrar aparece un saludo con la fecha del día y, debajo, tarjetas con las cifras principales (bajo el mínimo, lotes por vencer, alertas, animales y tratamientos abiertos; cada rol ve las que le corresponden). El borde rojo indica que algo requiere atención. Pulse una tarjeta para ir al detalle. Debajo aparecen los medicamentos bajo el mínimo, los lotes por vencer y los últimos tratamientos.
 
 ## Inventario
 

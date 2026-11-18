@@ -52,6 +52,8 @@ npm run dev
 
 Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `panel/.env.local`. Nunca uses la clave `service_role` en el navegador.
 
+Para publicarlo: `npm run build` y `npx wrangler deploy` dentro de `panel/`. El panel publicado está en https://moncopulli-panel.itskay666.workers.dev y envía cabeceras de seguridad definidas en `panel/public/_headers`.
+
 ## App Android
 
 Abre la carpeta `movil/` en Android Studio. Instala Android SDK Platform 37.0 desde el canal Canary. Completa `movil/local.properties` con la URL de Supabase y la clave pública `anon`; `movil/local.properties.example` muestra el formato. Android Studio añade allí la ruta local del SDK.
@@ -84,7 +86,7 @@ Los secretos del Worker se guardan con Wrangler y nunca en el repositorio ni en 
 
 `.github/workflows/ci.yml` ejecuta las pruebas del bot y del panel, verifica el panel, ejecuta las pruebas unitarias Android y compila `assembleDebug`. El build Android no necesita credenciales de Supabase y no despliega la aplicación.
 
-- RLS está activo en las tablas públicas; las escrituras pasan por funciones que validan roles.
+- RLS está activo en las 18 tablas públicas; las escrituras pasan por funciones que validan roles.
 - Las bajas son lógicas y las tablas de auditoría e importación son de solo inserción.
 - Solo un usuario ADMIN puede importar datos.
 - No subas `service_role`, contraseñas, keystores ni `movil/local.properties`.

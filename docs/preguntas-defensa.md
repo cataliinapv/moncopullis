@@ -28,7 +28,7 @@ Desde el panel, solo un Administrador. Una función del servidor (`crear-usuario
 ## Seguridad
 
 **¿Qué controla el acceso a los datos?**
-RLS activo en las 17 tablas. Cada tabla tiene al menos una política; las de lectura son para el rol `authenticated`. Probamos con el rol `anon`: no ve filas y no puede escribir en `usuario` (pruebas P13 y P14).
+RLS activo en las 18 tablas. Cada tabla tiene al menos una política; las de lectura son para el rol `authenticated`. Probamos con el rol `anon`: no ve filas y no puede escribir en `usuario` (pruebas P13 y P14).
 
 **¿El bot de Telegram puede ser suplantado?**
 El webhook exige el encabezado `X-Telegram-Bot-Api-Secret-Token`. Sin secreto o con secreto falso responde 403, y lo comprobamos en producción. Las cuentas se vinculan con un código de un solo uso.

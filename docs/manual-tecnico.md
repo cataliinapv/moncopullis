@@ -71,7 +71,7 @@ En Windows usa `gradlew.bat`. El build compila la app y ejecuta las pruebas unit
 
 ### 4.2 Lectura y escritura
 
-- **Lectura:** RLS por rol en las 17 tablas (`fn_rol_actual()` lee el rol del usuario conectado).
+- **Lectura:** RLS por rol en las 18 tablas (`fn_rol_actual()` lee el rol del usuario conectado).
 - **Escritura desde el panel:** no hay políticas de INSERT ni UPDATE. Todo pasa por funciones `SECURITY DEFINER` de la migración 0005. Cada una comprueba el rol, valida los datos con mensajes claros, escribe y registra la auditoría en la misma transacción.
 
 | Función | Roles | Qué hace |
@@ -135,6 +135,8 @@ panel/src/
 - `npm run lint` revisa el código con ESLint (`eslint.config.js`), con reglas que prohíben `eval`, `innerHTML` y HTML sin escapar.
 - Los botones se muestran según el rol (`lib/permisos.ts`), pero quien autoriza es la base de datos.
 - `ejecutar()` convierte los errores en mensajes para el usuario: el texto de la función si es una validación, "No tienes permiso" si el rol no alcanza y un mensaje de conexión en cualquier otro caso.
+- Diseño v2 (18-11-2026): el panel usa el mismo lenguaje visual que la app móvil (portada verde en el inicio de sesión y en el Resumen, tarjetas redondeadas, botones y filtros tipo píldora, barra inferior en el celular). Todo el estilo está en `src/index.css`.
+- Cabeceras de seguridad: `public/_headers` define CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS, `Referrer-Policy` y `Permissions-Policy` (cierra el hallazgo HALL-03). Si el panel empieza a usar otro servidor, hay que agregarlo en `connect-src`.
 - Exportar genera el archivo en el navegador (CSV con `;` y BOM para Excel, con protección contra fórmulas), calcula el SHA-256 y lo registra antes de descargar.
 
 ### App Android
@@ -158,6 +160,7 @@ panel/src/
 | App Android | `cd movil && ./gradlew testDebugUnitTest` | 32 de 32 (parámetros RPC, formato, stock, inventario, cola de envíos en Room y 6 capturas de pantalla) |
 | Base de datos | `npx supabase db query --linked -f supabase/tests/<archivo>.sql` (0001, 0002, 0003, 0005, 0007, 0008, 0010, 0012, 0014, 0015 y 0016) | Cada archivo informa que todas sus pruebas pasan |
 | Interfaz | Playwright (ver `pruebas/panel/resultados_e2e.md`) | Todos los casos pasan |
+| QA integral del panel | `cd panel && npx playwright test` (`tests/e2e/qa-completo.spec.ts`, levanta el panel en `localhost:5173`) | Todos los casos pasan |
 | Carga | GitHub, Actions, carga, Run workflow (`pruebas/carga/carga.k6.js`) | p95 menor a 500 ms y 0 fallas en las 3 corridas |
 | Estrés | GitHub, Actions, estres, Run workflow (`pruebas/carga/estres.k6.js`) | Sin fallas con 100, 200 y 400 usuarios |
 | Permisos por rol en la interfaz | Iniciar sesión con las cuentas OPERARIO y AUDITOR de prueba | Cada rol ve solo sus pantallas |
@@ -183,14 +186,14 @@ npx supabase functions deploy crear-usuario
 
 La función usa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que Supabase inyecta solo; no hay que cargar secretos. La clave de servicio queda en la función y nunca llega al panel. Solo acepta llamadas desde el panel publicado y desde `localhost:5173`; si cambia la dirección del panel, hay que agregarla en `ORIGENES` de `supabase/functions/crear-usuario/index.ts` y volver a desplegar.
 
-Verificación después de desplegar: `/inventario` sin sesión redirige a `/login`; `POST /telegram/webhook` sin secreto responde 403; `POST /importar` sin token responde 401.
+Verificación después de desplegar: `curl -I https://moncopulli-panel.itskay666.workers.dev/` muestra `content-security-policy` y `x-frame-options: DENY`; `/inventario` sin sesión redirige a `/login`; `POST /telegram/webhook` sin secreto responde 403; `POST /importar` sin token responde 401.
 
 ## 8. Respaldo y restauración
 
 **Automático.** `.github/workflows/respaldo.yml` corre todos los días a las 04:00 (hora de Chile) y también a mano desde Actions, respaldo, Run workflow. Hace cuatro cosas:
 
 1. Descarga esquema, datos y roles con `supabase db dump`.
-2. Los restaura en un contenedor `supabase/postgres` limpio y compara las filas de las 17 tablas con producción (`pruebas/respaldo/contar_filas.sql`). Si no coinciden, falla.
+2. Los restaura en un contenedor `supabase/postgres` limpio y compara las filas de las 17 tablas de datos con producción (todas menos `bot_clave`, que guarda solo un hash) (`pruebas/respaldo/contar_filas.sql`). Si no coinciden, falla.
 3. Recalcula la huella de auditoría guardada el día anterior. Si cambió, falla: alguien borró o alteró la auditoría.
 4. Cifra el respaldo con age y lo guarda 30 días como artefacto `respaldo-cifrado`. La huella nueva queda 90 días como `huella-auditoria`.
 
@@ -215,7 +218,7 @@ psql "<cadena-de-conexión>" -f respaldo/esquema.sql
 psql "<cadena-de-conexión>" -f respaldo/datos.sql
 ```
 
-Las cuentas de Supabase Auth se restauran solo en un proyecto de Supabase. En un PostgreSQL vacío se restauran las 17 tablas, pero no las cuentas.
+Las cuentas de Supabase Auth se restauran solo en un proyecto de Supabase. En un PostgreSQL vacío se restauran las 18 tablas, pero no las cuentas.
 
 ## 9. Bot de Telegram
 

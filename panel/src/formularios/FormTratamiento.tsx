@@ -138,7 +138,7 @@ function CuerpoTratamiento({ animalInicial, animales, medicamentos, onCerrar, al
           Agregar dosis
         </button>
         <div className="dosis-repetir">
-          <p className="muted">Repetir la primera dosis: reemplaza las filas por una serie con el mismo medicamento y cantidad.</p>
+          <p className="muted">Repite la primera dosis varias veces.</p>
           <CampoTexto etiqueta="Cada (horas)" type="number" step="1" min="1" value={cada} onChange={(e) => setCada(e.target.value)} />
           <CampoTexto etiqueta="Veces" type="number" step="1" min="1" max={MAX_DOSIS} value={veces} onChange={(e) => setVeces(e.target.value)} />
           <button type="button" className="btn" onClick={repetir}>

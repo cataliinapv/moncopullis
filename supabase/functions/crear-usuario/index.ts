@@ -6,6 +6,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.3'
 
 const ORIGENES = new Set([
   'https://moncopulli-panel.itskay666.workers.dev',
+  'https://moncopulli.timbles.cl',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ])

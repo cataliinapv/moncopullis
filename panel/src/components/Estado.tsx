@@ -1,20 +1,19 @@
-import { motion, useReducedMotion } from 'framer-motion'
 import type { ReactNode } from 'react'
 import type { Consulta } from '../data/useConsulta'
 
+/**
+ * Esqueleto de carga con brillo animado solo con transform (lo dibuja la tarjeta de video:
+ * fluido también en pantallas de 120 o 144 Hz). Imita tarjetas con un título y una línea.
+ */
 export function Esqueleto({ filas = 4 }: { filas?: number }) {
-  const quieto = useReducedMotion()
   return (
     <div role="status" aria-live="polite" aria-busy="true" className="esqueleto">
       <span className="sr-only">Cargando…</span>
       {Array.from({ length: filas }, (_, i) => (
-        <motion.div
-          key={i}
-          className="esqueleto-fila"
-          aria-hidden="true"
-          animate={quieto ? undefined : { opacity: [0.45, 1, 0.45] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.1 }}
-        />
+        <div key={i} className="esqueleto-fila" aria-hidden="true">
+          <span className="esqueleto-barra esqueleto-titulo" />
+          <span className="esqueleto-barra esqueleto-linea" />
+        </div>
       ))}
     </div>
   )

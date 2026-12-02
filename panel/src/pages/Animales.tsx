@@ -103,23 +103,24 @@ export function Animales() {
                 ]}
               />
               <div className="buscador">
-                <label htmlFor="buscar">Buscar por DIIO o categoría</label>
+                <label htmlFor="buscar">Buscar</label>
                 <input
                   id="buscar"
                   type="search"
                   autoComplete="off"
-                  placeholder="Ej.: 0123 o vaca"
+                  placeholder="Número DIIO"
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}
                 />
               </div>
             </div>
-            <p className="muted" aria-live="polite">
-              {filtrados.length} {filtrados.length === 1 ? 'animal' : 'animales'}
-              {filtrados.length > MAX_VISIBLES && ` (se muestran los primeros ${MAX_VISIBLES}; afina la búsqueda)`}
+            <p className={filtrados.length > MAX_VISIBLES ? 'muted' : 'sr-only'} aria-live="polite">
+              {filtrados.length > MAX_VISIBLES
+                ? `Se muestran ${MAX_VISIBLES} de ${filtrados.length}. Escribe el DIIO para encontrarlo.`
+                : `${filtrados.length} ${filtrados.length === 1 ? 'animal' : 'animales'}`}
             </p>
             {filtrados.length === 0 ? (
-              <p className="vacio">Ningún animal coincide con la búsqueda.</p>
+              <p className="vacio">No hay animales con ese número.</p>
             ) : (
               <Tabla
                 caption="Animales"

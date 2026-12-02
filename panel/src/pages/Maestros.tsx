@@ -189,7 +189,7 @@ export function Maestros() {
   const actual: Seccion = admin ? seccion : 'propietarios'
   return (
     <>
-      <h1>Maestros</h1>
+      <h1>Personas y proveedores</h1>
       {admin && (
         <div className="barra-herramientas">
           <Filtros

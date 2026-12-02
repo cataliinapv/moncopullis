@@ -101,22 +101,22 @@ export function Inventario() {
                 opciones={opciones}
               />
               <div className="buscador">
-                <label htmlFor="buscar-med">Buscar medicamento</label>
+                <label htmlFor="buscar-med">Buscar</label>
                 <input
                   id="buscar-med"
                   type="search"
                   autoComplete="off"
-                  placeholder="Nombre o principio activo"
+                  placeholder="Nombre del medicamento"
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}
                 />
               </div>
             </div>
-            <p className="muted" aria-live="polite">
-              {filtrados.length} {filtrados.length === 1 ? 'medicamento' : 'medicamentos'}. Pulsa uno para ver sus lotes y movimientos.
+            <p className="sr-only" aria-live="polite">
+              {filtrados.length} {filtrados.length === 1 ? 'medicamento' : 'medicamentos'}
             </p>
             {filtrados.length === 0 ? (
-              <p className="vacio">Ningún medicamento coincide con el filtro.</p>
+              <p className="vacio">No hay medicamentos con ese nombre.</p>
             ) : (
               <Tabla
                 caption="Medicamentos"

@@ -947,3 +947,57 @@ html[data-modales] body { overflow: hidden; }
 /* Ventanas sólidas: no dejan ver lo de atrás */
 .dialogo, .dialogo-cabeza { background: var(--surface); }
 @media (prefers-color-scheme: dark) { .dialogo, .dialogo-cabeza { background: #1b231d; } }
+
+/* ===== Inicio de sesión con foto del campo y tarjeta de vidrio ===== */
+.login-pantalla { position: relative; min-height: 100dvh; isolation: isolate; overflow: hidden; }
+.login-pantalla::before { display: none; }
+.login-foto {
+  position: fixed; inset: 0; z-index: -2;
+  background: url('/fondo-campo.webp') center 60% / cover no-repeat;
+  transform: scale(1.04);
+}
+.login-foto::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgb(10 25 16 / 0.55) 0%, rgb(10 25 16 / 0.25) 45%, rgb(10 25 16 / 0.6) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  .login-foto::after { background: linear-gradient(180deg, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.45) 45%, rgb(0 0 0 / 0.78) 100%); }
+}
+.login-portada { background: none; border-radius: 0; padding: 64px 16px 36px; text-shadow: 0 2px 12px rgb(0 0 0 / 0.45); }
+.login-logo { background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.login-portada p { color: #eef6f0; }
+
+/* Tarjeta: vidrio gris translúcido en modo claro, negro translúcido en modo oscuro */
+.login-pantalla .login {
+  margin: 0 auto; color: #14201a;
+  background: rgb(236 240 236 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+}
+.login-pantalla .login .muted { color: #34403a; }
+.login-pantalla .login input { background: rgb(255 255 255 / 0.72); border-color: rgb(20 40 28 / 0.15); color: #14201a; }
+@media (prefers-color-scheme: dark) {
+  .login-pantalla .login { color: #f1f4ef; background: rgb(10 12 11 / 0.58); border-color: rgb(255 255 255 / 0.12); }
+  .login-pantalla .login .muted { color: #c4ccc2; }
+  .login-pantalla .login input { background: rgb(0 0 0 / 0.35); border-color: rgb(255 255 255 / 0.14); color: #f1f4ef; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-pantalla .login { background: rgb(236 240 236 / 0.94); }
+}
+.login-pie { color: #eef6f0; text-shadow: 0 1px 8px rgb(0 0 0 / 0.5); }
+.login-pantalla .mensaje-error { color: #b42318; }
+@media (prefers-color-scheme: dark) { .login-pantalla .mensaje-error { color: #ffb4ab; } }
+
+/* Botón Entrar: cargando (gris) y visto bueno (verde) */
+.btn-entrar { position: relative; min-height: 54px; font-size: 1.05rem; transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.12s var(--curva); }
+.btn-entrar:disabled { opacity: 1; }
+.btn-entrar-listo:disabled { opacity: 0.55; }
+.btn-entrar-enviando { color: #5f6862; background: #d6dbd6; border-color: #d6dbd6; cursor: progress; }
+@media (prefers-color-scheme: dark) { .btn-entrar-enviando { color: #aeb6ae; background: #2c332e; border-color: #2c332e; } }
+.btn-entrar-exito { color: #fff; background: #1f8a4c; border-color: #1f8a4c; animation: latido 0.45s var(--curva); }
+.icono-cargando { animation: girar 0.8s linear infinite; will-change: transform; }
+.icono-listo path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: trazar 0.45s 0.05s var(--curva) forwards; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes trazar { to { stroke-dashoffset: 0; } }
+@keyframes latido { 0% { transform: scale(0.97); } 60% { transform: scale(1.03); } 100% { transform: none; } }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { getSupabase, faltanVariables } from '../lib/supabase'
 import { obtenerPerfil } from '../data/consultas'
@@ -10,6 +10,8 @@ interface Sesion {
   errorPerfil: boolean
   cargando: boolean
   salir: () => Promise<void>
+  /** Vuelve a leer el perfil (por ejemplo, después de vincular o desvincular Telegram). */
+  recargarPerfil: () => void
 }
 
 const Contexto = createContext<Sesion | null>(null)
@@ -25,6 +27,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(!faltanVariables)
   const [perfil, setPerfil] = useState<PerfilUsuario | null>(null)
   const [errorPerfil, setErrorPerfil] = useState(false)
+  const [versionPerfil, setVersionPerfil] = useState(0)
 
   useEffect(() => {
     if (faltanVariables) return
@@ -49,14 +52,21 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const usuarioId = usuario?.id ?? null
+  const ultimoId = useRef<string | null>(null)
   useEffect(() => {
-    setPerfil(null)
-    setErrorPerfil(false)
+    // Si cambia la cuenta se borra el perfil anterior; si solo se recarga, se mantiene mientras llega el nuevo
+    if (ultimoId.current !== usuarioId) {
+      ultimoId.current = usuarioId
+      setPerfil(null)
+      setErrorPerfil(false)
+    }
     if (!usuarioId) return
     let vigente = true
     obtenerPerfil(usuarioId).then(
       (p) => {
-        if (vigente) setPerfil(p)
+        if (!vigente) return
+        setPerfil(p)
+        setErrorPerfil(false)
       },
       () => {
         if (vigente) setErrorPerfil(true)
@@ -65,7 +75,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     return () => {
       vigente = false
     }
-  }, [usuarioId])
+  }, [usuarioId, versionPerfil])
 
   const valor = useMemo<Sesion>(
     () => ({
@@ -76,6 +86,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       salir: async () => {
         await getSupabase().auth.signOut()
       },
+      recargarPerfil: () => setVersionPerfil((v) => v + 1),
     }),
     [usuario, perfil, errorPerfil, cargando],
   )

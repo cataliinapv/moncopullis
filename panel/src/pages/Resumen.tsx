@@ -20,17 +20,35 @@ import { DIAS_ALERTA, diasParaVencer, estadoStock } from '../lib/vencimiento'
 
 const MAX_LISTA = 5
 
+// Trazos de 24x24, los mismos de la navegación
+const IC = {
+  stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
+  vence: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  alerta: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  animal: 'M5 9a7 6 0 0 0 14 0M7 9V6l-3-2M17 9V6l3-2M8 15a4 3 0 0 0 8 0M10 12h.01M14 12h.01',
+  trat: 'M17 3l4 4M19 5l-9 9M14 6l4 4M6 14l4 4M3 21l4-4M7 13l4 4',
+}
+
+function Trazo({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 interface CifraProps {
   titulo: string
   ayuda: string
   vacio: string
   a: string
   cargar: () => Promise<number>
+  icono: string
   /** La cifra es una alerta cuando es mayor que cero. */
   alerta?: boolean
 }
 
-function Cifra({ titulo, ayuda, vacio, a, cargar, alerta }: CifraProps) {
+function Cifra({ titulo, ayuda, vacio, a, cargar, icono, alerta }: CifraProps) {
   const q = useConsulta(cargar, [])
   const id = useId()
   const enAlerta = alerta && q.estado === 'ok' && (q.datos ?? 0) > 0
@@ -47,7 +65,7 @@ function Cifra({ titulo, ayuda, vacio, a, cargar, alerta }: CifraProps) {
 
   return (
     <Link to={a} className={`cifra cifra-enlace${tono}`} aria-labelledby={id}>
-      <h2 id={id}>{titulo}</h2>
+      <h2 id={id}><span className="cifra-icono"><Trazo d={icono} /></span>{titulo}</h2>
       {q.estado === 'cargando' || q.datos === null ? (
         <Esqueleto filas={1} />
       ) : (
@@ -166,7 +184,14 @@ export function Resumen() {
       <header className="hero">
         <p className="hero-dia">Hoy · {hoyFmt.format(new Date())}</p>
         <h1>{perfil ? `Hola, ${perfil.nombres}` : 'Resumen'}</h1>
-        <p>Así está el campo: stock, vencimientos y tratamientos pendientes.</p>
+        <p>Lo rojo necesita atención hoy. Pulsa una tarjeta para ver el detalle.</p>
+        {puedeOperar(perfil?.rol) && (
+          <nav className="atajos" aria-label="Accesos rápidos">
+            <Link className="atajo" to="/tratamientos"><Trazo d={IC.trat} />Tratamientos y dosis</Link>
+            <Link className="atajo" to="/inventario"><Trazo d={IC.stock} />Stock y entradas</Link>
+            <Link className="atajo" to="/alertas"><Trazo d={IC.alerta} />Ver alertas</Link>
+          </nav>
+        )}
       </header>
       <div className="cifras">
         <Cifra
@@ -175,6 +200,7 @@ export function Resumen() {
           vacio="Todos los medicamentos están sobre su mínimo."
           a="/inventario?filtro=bajo"
           cargar={contarMedicamentosBajoMinimo}
+          icono={IC.stock}
           alerta
         />
         <Cifra
@@ -183,6 +209,7 @@ export function Resumen() {
           vacio={`Ningún lote con stock vence en los próximos ${DIAS_ALERTA} días.`}
           a="/inventario"
           cargar={contarLotesPorVencer}
+          icono={IC.vence}
           alerta
         />
         {puedeOperar(perfil?.rol) && (
@@ -192,6 +219,7 @@ export function Resumen() {
             vacio="No hay alertas abiertas."
             a="/alertas"
             cargar={contarAlertasAbiertas}
+            icono={IC.alerta}
             alerta
           />
         )}
@@ -201,6 +229,7 @@ export function Resumen() {
           vacio="No hay animales activos registrados."
           a="/animales"
           cargar={contarAnimalesActivos}
+          icono={IC.animal}
         />
         <Cifra
           titulo="Tratamientos abiertos"
@@ -208,6 +237,7 @@ export function Resumen() {
           vacio="No hay tratamientos con dosis pendientes."
           a="/tratamientos"
           cargar={contarTratamientosAbiertos}
+          icono={IC.trat}
         />
       </div>
 

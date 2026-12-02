@@ -53,7 +53,7 @@ npm run dev
 
 Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `panel/.env.local`. Nunca uses la clave `service_role` en el navegador.
 
-Para publicarlo: `npm run build` y `npx wrangler deploy` dentro de `panel/`. El panel publicado está en https://moncopulli-panel.itskay666.workers.dev y envía cabeceras de seguridad definidas en `panel/public/_headers`.
+Para publicarlo: `npm run build` y `npx wrangler deploy` dentro de `panel/`. El panel publicado está en https://moncopulli.timbles.cl (dirección alternativa: https://moncopulli-panel.itskay666.workers.dev) y envía cabeceras de seguridad definidas en `panel/public/_headers`.
 
 ## App Android
 

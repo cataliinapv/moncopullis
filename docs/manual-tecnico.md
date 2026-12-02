@@ -185,9 +185,9 @@ npx wrangler deploy
 npx supabase functions deploy crear-usuario
 ```
 
-La función usa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que Supabase inyecta solo; no hay que cargar secretos. La clave de servicio queda en la función y nunca llega al panel. Solo acepta llamadas desde el panel publicado y desde `localhost:5173`; si cambia la dirección del panel, hay que agregarla en `ORIGENES` de `supabase/functions/crear-usuario/index.ts` y volver a desplegar.
+La función usa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que Supabase inyecta solo; no hay que cargar secretos. La clave de servicio queda en la función y nunca llega al panel. Solo acepta llamadas desde el panel publicado (`moncopulli.timbles.cl` y `moncopulli-panel.itskay666.workers.dev`) y desde `localhost:5173`; si cambia la dirección del panel, hay que agregarla en `ORIGENES` de `supabase/functions/crear-usuario/index.ts` y volver a desplegar.
 
-Verificación después de desplegar: `curl -I https://moncopulli-panel.itskay666.workers.dev/` muestra `content-security-policy` y `x-frame-options: DENY`; `/inventario` sin sesión redirige a `/login`; `POST /telegram/webhook` sin secreto responde 403; `POST /importar` sin token responde 401.
+El panel responde en `https://moncopulli.timbles.cl` (dominio propio en Cloudflare: Custom Domain más la ruta `moncopulli.timbles.cl/*`, que gana sobre las reglas de otros proyectos de `timbles.cl`) y en `moncopulli-panel.itskay666.workers.dev`. Verificación después de desplegar: `curl -I https://moncopulli.timbles.cl/` muestra `content-security-policy` y `x-frame-options: DENY`; `/inventario` sin sesión redirige a `/login`; `POST /telegram/webhook` sin secreto responde 403; `POST /importar` sin token responde 401.
 
 ## 8. Respaldo y restauración
 

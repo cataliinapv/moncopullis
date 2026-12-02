@@ -1,6 +1,6 @@
 # Manual de usuario del panel Moncopulli
 
-Dirección: https://moncopulli-panel.itskay666.workers.dev
+Dirección: https://moncopulli.timbles.cl (también funciona https://moncopulli-panel.itskay666.workers.dev)
 Funciona en computador, tablet y celular. En Android se puede instalar como app: ábralo en Chrome → menú de tres puntos → **Instalar app**. Cada persona entra con su correo y contraseña (la misma cuenta sirve para la app Android).
 
 ## Qué puede hacer cada rol

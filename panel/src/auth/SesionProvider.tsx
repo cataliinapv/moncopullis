@@ -53,6 +53,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const usuarioId = usuario?.id ?? null
   const ultimoId = useRef<string | null>(null)
+  const perfilRef = useRef<PerfilUsuario | null>(null)
+  perfilRef.current = perfil
   useEffect(() => {
     // Si cambia la cuenta se borra el perfil anterior; si solo se recarga, se mantiene mientras llega el nuevo
     if (ultimoId.current !== usuarioId) {
@@ -69,7 +71,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
         setErrorPerfil(false)
       },
       () => {
-        if (vigente) setErrorPerfil(true)
+        // Si falla una recarga se conserva el perfil anterior: solo es error cuando no hay ninguno
+        if (vigente && !perfilRef.current) setErrorPerfil(true)
       },
     )
     return () => {

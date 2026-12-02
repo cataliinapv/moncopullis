@@ -39,7 +39,8 @@ export const AYUDA = [
   'También puedes escribir, por ejemplo «apliqué 5 ml de oxitetraciclina a la 123456789».',
   'Nada se guarda hasta que pulses Confirmar.',
   '',
-  'Para vincular tu cuenta: en el panel pulsa Vincular Telegram y envía aquí /vincular correo código.',
+  'Para vincular tu cuenta: en el panel toca tus iniciales (arriba a la derecha), pulsa Vincular Telegram y envía aquí /vincular correo código.',
+  'Para usar otra cuenta de Telegram, primero pulsa Desvincular Telegram en ese mismo menú.',
 ].join('\n');
 
 const fecha = (iso: string): string =>

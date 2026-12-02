@@ -1,7 +1,7 @@
 # Manual de usuario del panel Moncopulli
 
 Dirección: https://moncopulli-panel.itskay666.workers.dev
-Funciona en computador y en celular, con el mismo diseño de la app móvil. Cada persona entra con su correo y contraseña (la misma cuenta sirve para la app Android).
+Funciona en computador, tablet y celular. En Android se puede instalar como app: ábralo en Chrome → menú de tres puntos → **Instalar app**. Cada persona entra con su correo y contraseña (la misma cuenta sirve para la app Android).
 
 ## Qué puede hacer cada rol
 
@@ -100,10 +100,12 @@ Sirve para traer datos de otro sistema. Pulse **Importar**, elija el archivo JSO
 ## Registrar desde Telegram
 
 **Vincular su cuenta (una vez):**
-1. En el panel pulse **Vincular Telegram** (arriba a la derecha; en el celular está en el menú **Más**).
+1. En el panel toque sus iniciales arriba a la derecha y pulse **Vincular Telegram**.
 2. Abra @moncopulli_registro_bot en Telegram y envíe el mensaje que muestra el panel: `/vincular su-correo código`.
 
 **Registrar una dosis:** escriba lo que aplicó, por ejemplo «apliqué 5 ml de oxitetraciclina a la 123456789». El bot muestra el animal, el medicamento, la cantidad, el lote y el resguardo de leche. Nada se guarda hasta que pulse **Confirmar**. Si algo está mal, pulse **Cancelar** y escríbalo de nuevo.
+
+**Cambiar de cuenta de Telegram:** toque sus iniciales → **Desvincular Telegram** y confirme. Los registros que no alcanzó a confirmar se cancelan. Después puede vincular otra cuenta con un código nuevo. Si perdió el teléfono, el ADMIN puede desvincularlo desde Maestros → Usuarios.
 
 **Consultas:** `/stock` (medicamentos bajo el mínimo), `/animal DIIO` (últimas dosis), `/resguardo DIIO` (si puede entregar leche) y `/ayuda`.
 

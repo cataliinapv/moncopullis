@@ -68,8 +68,16 @@ export function Layout() {
   useEffect(() => {
     if (!masAbierto) return
     const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setMasAbierto(false)
+    const fuera = (e: PointerEvent) => {
+      const t = e.target as Element | null
+      if (!t?.closest('#menu-mas, .nav-inferior')) setMasAbierto(false)
+    }
     window.addEventListener('keydown', alTeclear)
-    return () => window.removeEventListener('keydown', alTeclear)
+    document.addEventListener('pointerdown', fuera)
+    return () => {
+      window.removeEventListener('keydown', alTeclear)
+      document.removeEventListener('pointerdown', fuera)
+    }
   }, [masAbierto])
 
   const enlaces = enlacesPara(perfil?.rol)

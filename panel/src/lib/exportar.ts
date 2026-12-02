@@ -70,5 +70,6 @@ export function descargar(contenido: string, nombre: string, formato: Formato): 
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  // Revocar en el mismo instante puede cancelar la descarga en algunos navegadores
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

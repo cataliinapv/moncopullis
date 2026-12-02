@@ -49,6 +49,7 @@ export function MenuCuenta() {
       setAbierto(false)
     } catch (e) {
       avisar(e instanceof Error ? e.message : 'No se pudo generar el código.')
+      recargarPerfil()
     } finally {
       setOcupado(false)
     }
@@ -63,6 +64,7 @@ export function MenuCuenta() {
       avisar('Telegram desvinculado. Ya puedes vincular otra cuenta.')
     } catch (e) {
       avisar(e instanceof Error ? e.message : 'No se pudo desvincular.')
+      recargarPerfil()
     } finally {
       setOcupado(false)
     }

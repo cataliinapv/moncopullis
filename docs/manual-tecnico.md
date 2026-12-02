@@ -7,7 +7,7 @@ Los diagramas están en `docs/diagramas/` (archivos `.drawio` editables y `.png`
 
 | Carpeta | Qué contiene | Tecnología |
 |---------|--------------|------------|
-| `supabase/migrations/` | Esquema de la base: tablas, restricciones, RLS, triggers y funciones (0001 a 0016) | PostgreSQL 17 en Supabase |
+| `supabase/migrations/` | Esquema de la base: tablas, restricciones, RLS, triggers y funciones (0001 a 0017) | PostgreSQL 17 en Supabase |
 | `supabase/functions/crear-usuario/` | Alta de usuarios con contraseña temporal | Deno, Supabase Edge Functions |
 | `supabase/tests/` | Pruebas SQL que terminan en ROLLBACK | SQL |
 | `bot/` | Worker de la API: webhook de Telegram e importación | TypeScript, Cloudflare Workers |
@@ -112,8 +112,9 @@ Para revisar la tarea programada: `select jobname, schedule, active from cron.jo
 - **0014** agrega las funciones idempotentes `fn_app_registrar_aplicacion` y `fn_app_aplicar_dosis`, usadas por los registros de terreno y la aplicación de dosis desde Android. Prueba: `supabase/tests/0014_pruebas_app_movil.sql`.
 - **0015** registra el origen `APPMOVIL` en dosis, movimientos y auditoría, y agrega `fn_app_omitir_dosis` y `fn_app_registrar_salida`. Prueba: `supabase/tests/0015_pruebas_origen_app.sql`.
 - **0016** quita el permiso de ejecución por la API a las funciones de trigger (`fn_solo_insercion`, `fn_mov_actualiza_stock`, `fn_mov_lote_de_dosis`, `fn_medicamento_protege_stock`). Los triggers siguen funcionando. Prueba: `supabase/tests/0016_pruebas_funciones_trigger.sql`.
+- **0017** agrega `fn_desvincular_telegram(p_usuario_id)`: cada ADMIN u OPERARIO suelta su propio Telegram y un ADMIN puede soltar el de otra persona. Cancela los registros del bot sin confirmar de ese Telegram (así, si se vincula a otra cuenta, no puede confirmar algo a nombre de la anterior) y deja auditoría. Prueba: `supabase/tests/0017_pruebas_desvincular_telegram.sql` (D1 a D8).
 
-Estado en producción (18-11-2026): migraciones 0001 a 0016 aplicadas; pruebas 0014 (M1 a M17), 0015 (O1 a O11) y 0016 (T1 a T4) pasan.
+Estado en producción (02-12-2026): migraciones 0001 a 0017 aplicadas; pruebas 0014 (M1 a M17), 0015 (O1 a O11), 0016 (T1 a T4) y 0017 (D1 a D8) pasan.
 
 Las migraciones se aplican manualmente después de revisar `npx supabase db push --dry-run`; ningún workflow las ejecuta automáticamente.
 
@@ -158,7 +159,7 @@ panel/src/
 | Calidad del código del panel | `cd panel && npm run lint` | Sin errores |
 | Bot | `cd bot && npm test` | 34 de 34 |
 | App Android | `cd movil && ./gradlew testDebugUnitTest` | 32 de 32 (parámetros RPC, formato, stock, inventario, cola de envíos en Room y 6 capturas de pantalla) |
-| Base de datos | `npx supabase db query --linked -f supabase/tests/<archivo>.sql` (0001, 0002, 0003, 0005, 0007, 0008, 0010, 0012, 0014, 0015 y 0016) | Cada archivo informa que todas sus pruebas pasan |
+| Base de datos | `npx supabase db query --linked -f supabase/tests/<archivo>.sql` (0001, 0002, 0003, 0005, 0007, 0008, 0010, 0012, 0014, 0015, 0016 y 0017) | Cada archivo informa que todas sus pruebas pasan |
 | Interfaz | Playwright (ver `pruebas/panel/resultados_e2e.md`) | Todos los casos pasan |
 | QA integral del panel | `cd panel && npx playwright test` (`tests/e2e/qa-completo.spec.ts`, levanta el panel en `localhost:5173`) | Todos los casos pasan |
 | Carga | GitHub, Actions, carga, Run workflow (`pruebas/carga/carga.k6.js`) | p95 menor a 500 ms y 0 fallas en las 3 corridas |
@@ -239,7 +240,7 @@ Registrar el webhook (después de cambiar el secreto del webhook):
 curl "https://api.telegram.org/bot<token>/setWebhook" -d "url=https://moncopullis-bot.itskay666.workers.dev/telegram/webhook" -d "secret_token=<secreto>"
 ```
 
-Seguridad del diseño: cada usuario genera su propio código de vinculación desde el panel (botón "Vincular Telegram"), así nadie puede vincular su Telegram a la cuenta de otro. Al confirmar un registro, la base ejecuta las mismas funciones del panel como el usuario vinculado y con origen TELEGRAM. El bot comprueba la vinculación antes de llamar a Gemini.
+Seguridad del diseño: cada usuario genera su propio código de vinculación desde el panel (menú de la cuenta, arriba a la derecha: "Vincular Telegram"; ahí mismo está "Desvincular Telegram"), así nadie puede vincular su Telegram a la cuenta de otro. Al confirmar un registro, la base ejecuta las mismas funciones del panel como el usuario vinculado y con origen TELEGRAM. El bot comprueba la vinculación antes de llamar a Gemini.
 
 ## 9b. Datos de prueba
 

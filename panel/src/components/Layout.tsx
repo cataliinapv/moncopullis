@@ -3,8 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../auth/SesionProvider'
 import { Pagina } from './Animaciones'
 import { AvisoProvider } from './Avisos'
-import { VincularTelegram } from './VincularTelegram'
-import { puedeOperar } from '../lib/permisos'
+import { MenuCuenta } from './MenuCuenta'
 import { Esqueleto } from './Estado'
 
 // Trazos de 24x24 (estilo línea), dibujados con currentColor.
@@ -39,10 +38,6 @@ export function enlacesPara(rol: string | null | undefined): Enlace[] {
 const ICONO_MAS = 'M5 12h.01M12 12h.01M19 12h.01'
 const ICONO_VACA = ENLACES[2].icono
 
-function iniciales(nombres?: string, apellidos?: string) {
-  return ((nombres?.trim()[0] ?? '') + (apellidos?.trim()[0] ?? '')).toUpperCase() || '·'
-}
-
 function Icono({ d }: { d: string }) {
   return (
     <svg className="icono" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
@@ -55,7 +50,7 @@ function Enlaces({ enlaces, corto }: { enlaces: Enlace[]; corto?: boolean }) {
   return (
     <>
       {enlaces.map((e) => (
-        <NavLink key={e.a} to={e.a} end={e.a === '/'} aria-label={corto ? e.texto : undefined}>
+        <NavLink key={e.a} to={e.a} end={e.a === '/'} aria-label={corto ? e.texto : undefined} title={e.texto}>
           <Icono d={e.icono} />
           <span>{corto ? e.corto : e.texto}</span>
         </NavLink>
@@ -65,58 +60,42 @@ function Enlaces({ enlaces, corto }: { enlaces: Enlace[]; corto?: boolean }) {
 }
 
 export function Layout() {
-  const { usuario, perfil, errorPerfil, salir } = useSesion()
+  const { perfil } = useSesion()
   const { pathname } = useLocation()
-  const [menuAbierto, setMenuAbierto] = useState(false)
   const [masAbierto, setMasAbierto] = useState(false)
 
+  useEffect(() => setMasAbierto(false), [pathname])
   useEffect(() => {
-    setMenuAbierto(false)
-    setMasAbierto(false)
-  }, [pathname])
-  useEffect(() => {
-    if (!menuAbierto && !masAbierto) return
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setMenuAbierto(false)
-      setMasAbierto(false)
+    if (!masAbierto) return
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setMasAbierto(false)
+    const fuera = (e: PointerEvent) => {
+      const t = e.target as Element | null
+      if (!t?.closest('#menu-mas, .nav-inferior')) setMasAbierto(false)
     }
     window.addEventListener('keydown', alTeclear)
-    return () => window.removeEventListener('keydown', alTeclear)
-  }, [menuAbierto, masAbierto])
+    document.addEventListener('pointerdown', fuera)
+    return () => {
+      window.removeEventListener('keydown', alTeclear)
+      document.removeEventListener('pointerdown', fuera)
+    }
+  }, [masAbierto])
 
   const enlaces = enlacesPara(perfil?.rol)
-  const rol = perfil ? perfil.rol : errorPerfil ? 'no disponible' : 'cargando…'
+  const secundarios = enlaces.filter((e) => !e.principal)
 
   return (
     <AvisoProvider>
     <div className="app">
-      <header className="cabecera">
-        <button
-          type="button"
-          className="btn btn-menu"
-          aria-expanded={menuAbierto}
-          aria-controls="nav-lateral"
-          onClick={() => setMenuAbierto((v) => !v)}
-        >
-          Menú
-        </button>
+      <div className="fondo" aria-hidden="true" />
+      <header className="cabecera vidrio">
         <span className="marca">
           <span className="marca-logo"><Icono d={ICONO_VACA} /></span>
-          Moncopulli
+          <span className="marca-texto">Moncopulli</span>
         </span>
-        <p className="usuario">
-          {perfil && <span className="usuario-nombre">{perfil.nombres}</span>}
-          <span className="chip-rol">Rol: <strong>{rol}</strong></span>
-          <span className="avatar" aria-hidden="true">{iniciales(perfil?.nombres, perfil?.apellidos)}</span>
-        </p>
-        {puedeOperar(rol) && usuario?.email && <VincularTelegram correo={usuario.email} />}
-        <button type="button" className="btn btn-salir-cabecera" onClick={() => void salir()}>
-          Cerrar sesión
-        </button>
+        <MenuCuenta />
       </header>
 
-      <nav id="nav-lateral" className={`nav-lateral${menuAbierto ? ' abierto' : ''}`} aria-label="Principal">
+      <nav id="nav-lateral" className="nav-lateral vidrio" aria-label="Principal">
         <Enlaces enlaces={enlaces} />
       </nav>
 
@@ -128,26 +107,24 @@ export function Layout() {
         </Pagina>
       </main>
 
-      <nav className="nav-inferior" aria-label="Principal (móvil)">
+      <nav className="nav-inferior vidrio" aria-label="Principal (móvil)">
         <Enlaces enlaces={enlaces.filter((e) => e.principal)} corto />
-        <button
-          type="button"
-          aria-expanded={masAbierto}
-          aria-controls="menu-mas"
-          aria-label="Más opciones"
-          onClick={() => setMasAbierto((v) => !v)}
-        >
-          <Icono d={ICONO_MAS} />
-          <span>Más</span>
-        </button>
+        {secundarios.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={masAbierto}
+            aria-controls="menu-mas"
+            aria-label="Más secciones"
+            onClick={() => setMasAbierto((v) => !v)}
+          >
+            <Icono d={ICONO_MAS} />
+            <span>Más</span>
+          </button>
+        )}
       </nav>
       {masAbierto && (
-        <div id="menu-mas" className="menu-mas" role="group" aria-label="Más opciones">
-          <Enlaces enlaces={enlaces.filter((e) => !e.principal)} />
-          {puedeOperar(rol) && usuario?.email && <VincularTelegram correo={usuario.email} clase="" />}
-          <button type="button" onClick={() => void salir()}>
-            Cerrar sesión
-          </button>
+        <div id="menu-mas" className="menu-mas vidrio" role="group" aria-label="Más secciones">
+          <Enlaces enlaces={secundarios} />
         </div>
       )}
     </div>

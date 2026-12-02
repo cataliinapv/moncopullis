@@ -4,7 +4,7 @@ Sistema de trazabilidad sanitaria e inventario de medicamentos para la lechería
 
 ## Componentes
 
-- `supabase/migrations/`: esquema y reglas de negocio, migraciones 0001 a 0016 (todas aplicadas en producción).
+- `supabase/migrations/`: esquema y reglas de negocio, migraciones 0001 a 0017 (todas aplicadas en producción).
 - `supabase/tests/`: pruebas SQL transaccionales; cada archivo termina en `ROLLBACK`.
 - `supabase/functions/crear-usuario/`: alta de usuarios desde el panel web.
 - `panel/`: panel de administración, operación y auditoría (React, TypeScript y Vite).
@@ -31,12 +31,13 @@ npx supabase db push --dry-run
 npx supabase db push
 ```
 
-Las migraciones 0014 y 0015 agregan funciones y el origen de las operaciones desde Android; la 0016 cierra el acceso por la API a las funciones de trigger. Para probarlas en el proyecto enlazado:
+Las migraciones 0014 y 0015 agregan funciones y el origen de las operaciones desde Android; la 0016 cierra el acceso por la API a las funciones de trigger y la 0017 permite desvincular Telegram. Para probarlas en el proyecto enlazado:
 
 ```bash
 npx supabase db query --linked -f supabase/tests/0014_pruebas_app_movil.sql
 npx supabase db query --linked -f supabase/tests/0015_pruebas_origen_app.sql
 npx supabase db query --linked -f supabase/tests/0016_pruebas_funciones_trigger.sql
+npx supabase db query --linked -f supabase/tests/0017_pruebas_desvincular_telegram.sql
 ```
 
 Las pruebas SQL se ejecutan dentro de una transacción que termina en `ROLLBACK`. Si una base tiene objetos creados manualmente, no ejecutes `db push` sin revisar antes qué aplicaría.
@@ -51,6 +52,8 @@ npm run dev
 ```
 
 Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `panel/.env.local`. Nunca uses la clave `service_role` en el navegador.
+
+Para publicarlo: `npm run build` y `npx wrangler deploy` dentro de `panel/`. El panel publicado está en https://moncopulli-panel.itskay666.workers.dev y envía cabeceras de seguridad definidas en `panel/public/_headers`.
 
 ## App Android
 
@@ -84,7 +87,7 @@ Los secretos del Worker se guardan con Wrangler y nunca en el repositorio ni en 
 
 `.github/workflows/ci.yml` ejecuta las pruebas del bot y del panel, verifica el panel, ejecuta las pruebas unitarias Android y compila `assembleDebug`. El build Android no necesita credenciales de Supabase y no despliega la aplicación.
 
-- RLS está activo en las tablas públicas; las escrituras pasan por funciones que validan roles.
+- RLS está activo en las 18 tablas públicas; las escrituras pasan por funciones que validan roles.
 - Las bajas son lógicas y las tablas de auditoría e importación son de solo inserción.
 - Solo un usuario ADMIN puede importar datos.
 - No subas `service_role`, contraseñas, keystores ni `movil/local.properties`.

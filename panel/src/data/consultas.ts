@@ -17,7 +17,7 @@ const COLS_ANIMAL =
 
 export async function obtenerPerfil(authUserId: string): Promise<PerfilUsuario | null> {
   const res = await getSupabase()
-    .from('usuario').select('nombres, apellidos, rol').eq('auth_user_id', authUserId).maybeSingle()
+    .from('usuario').select('nombres, apellidos, rol, telegram_user_id').eq('auth_user_id', authUserId).maybeSingle()
   if (res.error) throw new Error('No se pudo leer el perfil.')
   return res.data as PerfilUsuario | null
 }

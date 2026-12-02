@@ -132,4 +132,5 @@ export interface PerfilUsuario {
   nombres: string
   apellidos: string
   rol: string
+  telegram_user_id: number | null
 }

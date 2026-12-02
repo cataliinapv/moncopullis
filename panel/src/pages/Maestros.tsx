@@ -7,6 +7,8 @@ import { listarPropietarios, listarProveedores, listarUsuarios } from '../data/c
 import type { Propietario, Proveedor, Usuario } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
 import { Dialogo } from '../components/Dialogo'
+import { useAviso } from '../components/Avisos'
+import { ejecutar } from '../data/ejecutar'
 import { FormNuevoUsuario, FormPropietario, FormProveedor, FormUsuario } from '../formularios/FormMaestros'
 import { etiqueta, ROLES } from '../lib/etiquetas'
 import { esAdmin } from '../lib/permisos'
@@ -95,17 +97,65 @@ function ClaveTemporal({ email, clave, onCerrar }: { email: string; clave: strin
   )
 }
 
+/** El ADMIN suelta el Telegram de otra persona (por ejemplo, si cambió de teléfono). */
+function DesvincularTelegram({ usuario, onCerrar, alExito }: { usuario: Usuario; onCerrar: () => void; alExito: () => void }) {
+  const { perfil, recargarPerfil } = useSesion()
+  const avisar = useAviso()
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function confirmar() {
+    setOcupado(true)
+    setError(null)
+    try {
+      await ejecutar('fn_desvincular_telegram', { p_usuario_id: usuario.id })
+      alExito()
+      if (perfil && perfil.telegram_user_id === usuario.telegram_user_id) recargarPerfil()
+      avisar(`Telegram de ${usuario.nombres} desvinculado.`)
+      onCerrar()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo desvincular.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+  return (
+    <Dialogo titulo="¿Desvincular Telegram?" onCerrar={onCerrar}>
+      <p>{usuario.nombres} {usuario.apellidos} ya no podrá registrar desde Telegram hasta que vuelva a vincularse con un código nuevo.</p>
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <div className="form-acciones">
+        <button type="button" className="btn" onClick={onCerrar}>Cancelar</button>
+        <button type="button" className="btn btn-peligro" disabled={ocupado} onClick={() => void confirmar()}>
+          {ocupado ? 'Desvinculando…' : 'Desvincular'}
+        </button>
+      </div>
+    </Dialogo>
+  )
+}
+
 function Usuarios() {
   const q = useConsulta(listarUsuarios, [])
   const [edicion, setEdicion] = useState<Usuario | 'nuevo' | null>(null)
   const [creado, setCreado] = useState<{ email: string; clave: string } | null>(null)
+  const [soltar, setSoltar] = useState<Usuario | null>(null)
   const columnas: Columna<Usuario>[] = [
     { titulo: 'Nombre', render: (u) => `${u.nombres} ${u.apellidos}` },
     { titulo: 'Correo', render: (u) => u.email },
     { titulo: 'Rol', render: (u) => etiqueta(ROLES, u.rol) },
     { titulo: 'Estado', render: (u) => estadoActivo(u.activo) },
-    { titulo: 'Telegram', render: (u) => (u.telegram_user_id !== null ? 'Vinculado' : 'No vinculado') },
-    { titulo: 'Acciones', render: (u) => <BotonEditar nombre={`${u.nombres} ${u.apellidos}`} onClick={() => setEdicion(u)} /> },
+    { titulo: 'Telegram', render: (u) => (u.telegram_user_id !== null ? <Insignia tono="ok">Vinculado</Insignia> : <Insignia tono="neutro">No vinculado</Insignia>) },
+    {
+      titulo: 'Acciones',
+      render: (u) => (
+        <div className="acciones">
+          <BotonEditar nombre={`${u.nombres} ${u.apellidos}`} onClick={() => setEdicion(u)} />
+          {u.telegram_user_id !== null && (
+            <button type="button" className="btn btn-chico" onClick={() => setSoltar(u)} aria-label={`Desvincular Telegram de ${u.nombres} ${u.apellidos}`}>
+              Desvincular Telegram
+            </button>
+          )}
+        </div>
+      ),
+    },
   ]
   return (
     <section aria-labelledby="t-usr">
@@ -125,6 +175,7 @@ function Usuarios() {
       )}
       {edicion && edicion !== 'nuevo' && <FormUsuario usuario={edicion} onCerrar={() => setEdicion(null)} alExito={q.recargar} />}
       {creado && <ClaveTemporal email={creado.email} clave={creado.clave} onCerrar={() => setCreado(null)} />}
+      {soltar && <DesvincularTelegram usuario={soltar} onCerrar={() => setSoltar(null)} alExito={q.recargar} />}
     </section>
   )
 }

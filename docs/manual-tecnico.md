@@ -7,7 +7,7 @@ Los diagramas están en `docs/diagramas/` (archivos `.drawio` editables y `.png`
 
 | Carpeta | Qué contiene | Tecnología |
 |---------|--------------|------------|
-| `supabase/migrations/` | Esquema de la base: tablas, restricciones, RLS, triggers y funciones (0001 a 0016) | PostgreSQL 17 en Supabase |
+| `supabase/migrations/` | Esquema de la base: tablas, restricciones, RLS, triggers y funciones (0001 a 0017) | PostgreSQL 17 en Supabase |
 | `supabase/functions/crear-usuario/` | Alta de usuarios con contraseña temporal | Deno, Supabase Edge Functions |
 | `supabase/tests/` | Pruebas SQL que terminan en ROLLBACK | SQL |
 | `bot/` | Worker de la API: webhook de Telegram e importación | TypeScript, Cloudflare Workers |
@@ -71,7 +71,7 @@ En Windows usa `gradlew.bat`. El build compila la app y ejecuta las pruebas unit
 
 ### 4.2 Lectura y escritura
 
-- **Lectura:** RLS por rol en las 17 tablas (`fn_rol_actual()` lee el rol del usuario conectado).
+- **Lectura:** RLS por rol en las 18 tablas (`fn_rol_actual()` lee el rol del usuario conectado).
 - **Escritura desde el panel:** no hay políticas de INSERT ni UPDATE. Todo pasa por funciones `SECURITY DEFINER` de la migración 0005. Cada una comprueba el rol, valida los datos con mensajes claros, escribe y registra la auditoría en la misma transacción.
 
 | Función | Roles | Qué hace |
@@ -112,8 +112,9 @@ Para revisar la tarea programada: `select jobname, schedule, active from cron.jo
 - **0014** agrega las funciones idempotentes `fn_app_registrar_aplicacion` y `fn_app_aplicar_dosis`, usadas por los registros de terreno y la aplicación de dosis desde Android. Prueba: `supabase/tests/0014_pruebas_app_movil.sql`.
 - **0015** registra el origen `APPMOVIL` en dosis, movimientos y auditoría, y agrega `fn_app_omitir_dosis` y `fn_app_registrar_salida`. Prueba: `supabase/tests/0015_pruebas_origen_app.sql`.
 - **0016** quita el permiso de ejecución por la API a las funciones de trigger (`fn_solo_insercion`, `fn_mov_actualiza_stock`, `fn_mov_lote_de_dosis`, `fn_medicamento_protege_stock`). Los triggers siguen funcionando. Prueba: `supabase/tests/0016_pruebas_funciones_trigger.sql`.
+- **0017** agrega `fn_desvincular_telegram(p_usuario_id)`: cada ADMIN u OPERARIO suelta su propio Telegram y un ADMIN puede soltar el de otra persona. Cancela los registros del bot sin confirmar de ese Telegram (así, si se vincula a otra cuenta, no puede confirmar algo a nombre de la anterior) y deja auditoría. Prueba: `supabase/tests/0017_pruebas_desvincular_telegram.sql` (D1 a D8).
 
-Estado en producción (18-11-2026): migraciones 0001 a 0016 aplicadas; pruebas 0014 (M1 a M17), 0015 (O1 a O11) y 0016 (T1 a T4) pasan.
+Estado en producción (02-12-2026): migraciones 0001 a 0017 aplicadas; pruebas 0014 (M1 a M17), 0015 (O1 a O11), 0016 (T1 a T4) y 0017 (D1 a D8) pasan.
 
 Las migraciones se aplican manualmente después de revisar `npx supabase db push --dry-run`; ningún workflow las ejecuta automáticamente.
 
@@ -135,6 +136,8 @@ panel/src/
 - `npm run lint` revisa el código con ESLint (`eslint.config.js`), con reglas que prohíben `eval`, `innerHTML` y HTML sin escapar.
 - Los botones se muestran según el rol (`lib/permisos.ts`), pero quien autoriza es la base de datos.
 - `ejecutar()` convierte los errores en mensajes para el usuario: el texto de la función si es una validación, "No tienes permiso" si el rol no alcanza y un mensaje de conexión en cualquier otro caso.
+- Diseño v2 (18-11-2026): el panel usa el mismo lenguaje visual que la app móvil (portada verde en el inicio de sesión y en el Resumen, tarjetas redondeadas, botones y filtros tipo píldora, barra inferior en el celular). Todo el estilo está en `src/index.css`.
+- Cabeceras de seguridad: `public/_headers` define CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS, `Referrer-Policy` y `Permissions-Policy` (cierra el hallazgo HALL-03). Si el panel empieza a usar otro servidor, hay que agregarlo en `connect-src`.
 - Exportar genera el archivo en el navegador (CSV con `;` y BOM para Excel, con protección contra fórmulas), calcula el SHA-256 y lo registra antes de descargar.
 
 ### App Android
@@ -156,8 +159,9 @@ panel/src/
 | Calidad del código del panel | `cd panel && npm run lint` | Sin errores |
 | Bot | `cd bot && npm test` | 34 de 34 |
 | App Android | `cd movil && ./gradlew testDebugUnitTest` | 32 de 32 (parámetros RPC, formato, stock, inventario, cola de envíos en Room y 6 capturas de pantalla) |
-| Base de datos | `npx supabase db query --linked -f supabase/tests/<archivo>.sql` (0001, 0002, 0003, 0005, 0007, 0008, 0010, 0012, 0014, 0015 y 0016) | Cada archivo informa que todas sus pruebas pasan |
+| Base de datos | `npx supabase db query --linked -f supabase/tests/<archivo>.sql` (0001, 0002, 0003, 0005, 0007, 0008, 0010, 0012, 0014, 0015, 0016 y 0017) | Cada archivo informa que todas sus pruebas pasan |
 | Interfaz | Playwright (ver `pruebas/panel/resultados_e2e.md`) | Todos los casos pasan |
+| QA integral del panel | `cd panel && npx playwright test` (`tests/e2e/qa-completo.spec.ts`, levanta el panel en `localhost:5173`) | Todos los casos pasan |
 | Carga | GitHub, Actions, carga, Run workflow (`pruebas/carga/carga.k6.js`) | p95 menor a 500 ms y 0 fallas en las 3 corridas |
 | Estrés | GitHub, Actions, estres, Run workflow (`pruebas/carga/estres.k6.js`) | Sin fallas con 100, 200 y 400 usuarios |
 | Permisos por rol en la interfaz | Iniciar sesión con las cuentas OPERARIO y AUDITOR de prueba | Cada rol ve solo sus pantallas |
@@ -183,14 +187,14 @@ npx supabase functions deploy crear-usuario
 
 La función usa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que Supabase inyecta solo; no hay que cargar secretos. La clave de servicio queda en la función y nunca llega al panel. Solo acepta llamadas desde el panel publicado y desde `localhost:5173`; si cambia la dirección del panel, hay que agregarla en `ORIGENES` de `supabase/functions/crear-usuario/index.ts` y volver a desplegar.
 
-Verificación después de desplegar: `/inventario` sin sesión redirige a `/login`; `POST /telegram/webhook` sin secreto responde 403; `POST /importar` sin token responde 401.
+Verificación después de desplegar: `curl -I https://moncopulli-panel.itskay666.workers.dev/` muestra `content-security-policy` y `x-frame-options: DENY`; `/inventario` sin sesión redirige a `/login`; `POST /telegram/webhook` sin secreto responde 403; `POST /importar` sin token responde 401.
 
 ## 8. Respaldo y restauración
 
 **Automático.** `.github/workflows/respaldo.yml` corre todos los días a las 04:00 (hora de Chile) y también a mano desde Actions, respaldo, Run workflow. Hace cuatro cosas:
 
 1. Descarga esquema, datos y roles con `supabase db dump`.
-2. Los restaura en un contenedor `supabase/postgres` limpio y compara las filas de las 17 tablas con producción (`pruebas/respaldo/contar_filas.sql`). Si no coinciden, falla.
+2. Los restaura en un contenedor `supabase/postgres` limpio y compara las filas de las 17 tablas de datos con producción (todas menos `bot_clave`, que guarda solo un hash) (`pruebas/respaldo/contar_filas.sql`). Si no coinciden, falla.
 3. Recalcula la huella de auditoría guardada el día anterior. Si cambió, falla: alguien borró o alteró la auditoría.
 4. Cifra el respaldo con age y lo guarda 30 días como artefacto `respaldo-cifrado`. La huella nueva queda 90 días como `huella-auditoria`.
 
@@ -215,7 +219,7 @@ psql "<cadena-de-conexión>" -f respaldo/esquema.sql
 psql "<cadena-de-conexión>" -f respaldo/datos.sql
 ```
 
-Las cuentas de Supabase Auth se restauran solo en un proyecto de Supabase. En un PostgreSQL vacío se restauran las 17 tablas, pero no las cuentas.
+Las cuentas de Supabase Auth se restauran solo en un proyecto de Supabase. En un PostgreSQL vacío se restauran las 18 tablas, pero no las cuentas.
 
 ## 9. Bot de Telegram
 
@@ -236,7 +240,7 @@ Registrar el webhook (después de cambiar el secreto del webhook):
 curl "https://api.telegram.org/bot<token>/setWebhook" -d "url=https://moncopullis-bot.itskay666.workers.dev/telegram/webhook" -d "secret_token=<secreto>"
 ```
 
-Seguridad del diseño: cada usuario genera su propio código de vinculación desde el panel (botón "Vincular Telegram"), así nadie puede vincular su Telegram a la cuenta de otro. Al confirmar un registro, la base ejecuta las mismas funciones del panel como el usuario vinculado y con origen TELEGRAM. El bot comprueba la vinculación antes de llamar a Gemini.
+Seguridad del diseño: cada usuario genera su propio código de vinculación desde el panel (menú de la cuenta, arriba a la derecha: "Vincular Telegram"; ahí mismo está "Desvincular Telegram"), así nadie puede vincular su Telegram a la cuenta de otro. Al confirmar un registro, la base ejecuta las mismas funciones del panel como el usuario vinculado y con origen TELEGRAM. El bot comprueba la vinculación antes de llamar a Gemini.
 
 ## 9b. Datos de prueba
 

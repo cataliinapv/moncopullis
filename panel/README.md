@@ -36,7 +36,21 @@ npm test           # pruebas de las reglas en src/lib (vitest)
 npm run lint       # ESLint
 npm run typecheck  # tsc --noEmit
 npm run build      # genera dist/
+npx playwright test  # QA integral (tests/e2e), levanta el panel en localhost:5173
 ```
+
+## Publicar
+
+```bash
+npm run build
+npx wrangler deploy   # sube dist/ al worker moncopulli-panel
+```
+
+`public/_headers` agrega las cabeceras de seguridad (CSP, X-Frame-Options, nosniff, HSTS). Si el panel necesita hablar con otro servidor, agrégalo en `connect-src`.
+
+## Diseño
+
+Mismo lenguaje visual que la app móvil v2: portada verde, tarjetas redondeadas, botones tipo píldora y barra inferior en el celular. El estilo está en `src/index.css`.
 
 ## Criterios de negocio
 

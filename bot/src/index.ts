@@ -16,6 +16,10 @@ interface Entorno {
   GEMINI_API_KEY?: string;
 }
 
+// Telegram reintenta un update como máximo unas horas: pasados 3 días ya no sirve recordarlo.
+const RETENCION_MS = 3 * 24 * 60 * 60 * 1000;
+const LIMPIEZA_CADA_MS = 24 * 60 * 60 * 1000;
+
 export class RegistroUpdatesDO {
   constructor(private readonly estado: DurableObjectState) {}
 
@@ -26,7 +30,19 @@ export class RegistroUpdatesDO {
       return Response.json({ nuevo: false });
     }
     await this.estado.storage.put(clave, Date.now());
+    if ((await this.estado.storage.getAlarm()) === null) {
+      await this.estado.storage.setAlarm(Date.now() + LIMPIEZA_CADA_MS);
+    }
     return Response.json({ nuevo: true });
+  }
+
+  // Borra los update_id viejos para que el almacenamiento no crezca sin límite
+  async alarm(): Promise<void> {
+    const limite = Date.now() - RETENCION_MS;
+    const vistos = await this.estado.storage.list<number>({ prefix: 'update:' });
+    const viejos = [...vistos].filter(([, t]) => t < limite).map(([k]) => k);
+    for (let i = 0; i < viejos.length; i += 128) await this.estado.storage.delete(viejos.slice(i, i + 128));
+    if (vistos.size > viejos.length) await this.estado.storage.setAlarm(Date.now() + LIMPIEZA_CADA_MS);
   }
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useSesion } from '../auth/SesionProvider'
 import { Vista } from '../components/Estado'
 import { Filtros } from '../components/Filtros'
@@ -28,7 +29,10 @@ export function Tratamientos() {
   const { perfil } = useSesion()
   const opera = puedeOperar(perfil?.rol)
   const [selId, setSelId] = useState<number | null>(null)
-  const [nuevo, setNuevo] = useState(false)
+  // El botón Registrar de la barra abre el formulario con ?nuevo=1
+  const [params, setParams] = useSearchParams()
+  const nuevo = opera && params.get('nuevo') === '1'
+  const setNuevo = (abrir: boolean) => setParams(abrir ? { nuevo: '1' } : {}, { replace: !abrir })
   const sel = q.datos?.find((t) => t.id === selId) ?? null
   const detalle = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -63,21 +67,22 @@ export function Tratamientos() {
                 ]}
               />
               <div className="buscador">
-                <label htmlFor="buscar-trat">Buscar por DIIO o motivo</label>
+                <label htmlFor="buscar-trat">Buscar</label>
                 <input
                   id="buscar-trat"
                   type="search"
                   autoComplete="off"
+                  placeholder="DIIO o motivo"
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}
                 />
               </div>
             </div>
-            <p className="muted" aria-live="polite">
-              {filtrados.length} de los últimos {total} tratamientos, del más reciente al más antiguo.
+            <p className="sr-only" aria-live="polite">
+              {filtrados.length} de {total} tratamientos
             </p>
             {filtrados.length === 0 ? (
-              <p className="vacio">Ningún tratamiento coincide con el filtro.</p>
+              <p className="vacio">No hay tratamientos que coincidan.</p>
             ) : (
               <TablaTratamientos filas={filtrados} conAnimal onSeleccionar={(t) => setSelId(t.id)} seleccionada={selId} />
             )}

@@ -100,7 +100,7 @@ function CuerpoTratamiento({ animalInicial, animales, medicamentos, onCerrar, al
       ) : (
         <>
           <CampoTexto etiqueta="Buscar animal por DIIO" type="search" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <CampoSelect etiqueta="Animal" value={animalId} onChange={(e) => setAnimalId(e.target.value)} ayuda={`Se muestran hasta ${MAX_OPCIONES} animales activos; afina la búsqueda.`}>
+          <CampoSelect etiqueta="Animal" value={animalId} onChange={(e) => setAnimalId(e.target.value)}>
             <option value="">Elige un animal</option>
             {opciones.map((a) => (
               <option key={a.id} value={a.id}>{a.diio ? textoDiio(a.diio) : `Sin DIIO (n.º ${a.id})`}</option>
@@ -108,7 +108,7 @@ function CuerpoTratamiento({ animalInicial, animales, medicamentos, onCerrar, al
           </CampoSelect>
         </>
       )}
-      <CampoTexto etiqueta="Indicado por" value={indicadoPor} onChange={(e) => setIndicadoPor(e.target.value)} maxLength={120} ayuda="Veterinario o persona que prescribe." />
+      <CampoTexto etiqueta="Indicado por" value={indicadoPor} onChange={(e) => setIndicadoPor(e.target.value)} maxLength={120} ayuda="Quién indicó el tratamiento." />
       <CampoTexto etiqueta="N.º de receta (opcional)" value={receta} onChange={(e) => setReceta(e.target.value)} maxLength={40} />
       <CampoTexto etiqueta="Motivo (opcional)" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Ej.: mastitis" />
       <CampoArea etiqueta="Observaciones (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} />

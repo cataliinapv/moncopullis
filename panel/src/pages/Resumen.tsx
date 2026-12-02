@@ -39,8 +39,6 @@ function Trazo({ d }: { d: string }) {
 
 interface CifraProps {
   titulo: string
-  ayuda: string
-  vacio: string
   a: string
   cargar: () => Promise<number>
   icono: string
@@ -48,7 +46,7 @@ interface CifraProps {
   alerta?: boolean
 }
 
-function Cifra({ titulo, ayuda, vacio, a, cargar, icono, alerta }: CifraProps) {
+function Cifra({ titulo, a, cargar, icono, alerta }: CifraProps) {
   const q = useConsulta(cargar, [])
   const id = useId()
   const enAlerta = alerta && q.estado === 'ok' && (q.datos ?? 0) > 0
@@ -71,10 +69,11 @@ function Cifra({ titulo, ayuda, vacio, a, cargar, icono, alerta }: CifraProps) {
       ) : (
         <>
           <p className={`cifra-valor${enAlerta ? ' cifra-alerta' : ''}`}>{formatoNumero(q.datos)}</p>
-          <p className="muted">{q.datos === 0 ? vacio : ayuda}</p>
+          {alerta && (
+            <p className={`cifra-estado${enAlerta ? ' cifra-estado-alerta' : ''}`}>{enAlerta ? 'Revisar' : 'Al día'}</p>
+          )}
         </>
       )}
-      <span className="cifra-ir" aria-hidden="true">Ver detalle →</span>
     </Link>
   )
 }
@@ -113,7 +112,7 @@ function BajoMinimo() {
               ))}
               {bajos.length > MAX_LISTA && (
                 <li className="lista-mas">
-                  <Link to="/inventario?filtro=bajo">Ver los {bajos.length} en Inventario</Link>
+                  <Link to="/inventario?filtro=bajo">Ver los {bajos.length}</Link>
                 </li>
               )}
             </ul>
@@ -166,7 +165,7 @@ function UltimosTratamientos() {
               </li>
             ))}
             <li className="lista-mas">
-              <Link to="/tratamientos">Ver todos los tratamientos</Link>
+              <Link to="/tratamientos">Ver todos</Link>
             </li>
           </ul>
         )}
@@ -176,28 +175,22 @@ function UltimosTratamientos() {
 }
 
 const hoyFmt = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
+const hoyTexto = () => {
+  const t = hoyFmt.format(new Date())
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
 
 export function Resumen() {
   const { perfil } = useSesion()
   return (
     <>
       <header className="hero">
-        <p className="hero-dia">Hoy · {hoyFmt.format(new Date())}</p>
+        <p className="hero-dia">{hoyTexto()}</p>
         <h1>{perfil ? `Hola, ${perfil.nombres}` : 'Resumen'}</h1>
-        <p>Lo rojo necesita atención hoy. Pulsa una tarjeta para ver el detalle.</p>
-        {puedeOperar(perfil?.rol) && (
-          <nav className="atajos" aria-label="Accesos rápidos">
-            <Link className="atajo" to="/tratamientos"><Trazo d={IC.trat} />Tratamientos y dosis</Link>
-            <Link className="atajo" to="/inventario"><Trazo d={IC.stock} />Stock y entradas</Link>
-            <Link className="atajo" to="/alertas"><Trazo d={IC.alerta} />Ver alertas</Link>
-          </nav>
-        )}
       </header>
       <div className="cifras">
         <Cifra
-          titulo="Medicamentos bajo el mínimo"
-          ayuda="Stock actual menor al stock mínimo."
-          vacio="Todos los medicamentos están sobre su mínimo."
+          titulo="Bajo el mínimo"
           a="/inventario?filtro=bajo"
           cargar={contarMedicamentosBajoMinimo}
           icono={IC.stock}
@@ -205,8 +198,6 @@ export function Resumen() {
         />
         <Cifra
           titulo="Lotes por vencer"
-          ayuda={`Con stock y vencimiento en ${DIAS_ALERTA} días o menos (incluye vencidos).`}
-          vacio={`Ningún lote con stock vence en los próximos ${DIAS_ALERTA} días.`}
           a="/inventario"
           cargar={contarLotesPorVencer}
           icono={IC.vence}
@@ -215,8 +206,6 @@ export function Resumen() {
         {puedeOperar(perfil?.rol) && (
           <Cifra
             titulo="Alertas abiertas"
-            ayuda="Stock bajo, vencimientos y dosis atrasadas por revisar."
-            vacio="No hay alertas abiertas."
             a="/alertas"
             cargar={contarAlertasAbiertas}
             icono={IC.alerta}
@@ -225,23 +214,19 @@ export function Resumen() {
         )}
         <Cifra
           titulo="Animales activos"
-          ayuda="Animales sin fecha de baja."
-          vacio="No hay animales activos registrados."
           a="/animales"
           cargar={contarAnimalesActivos}
           icono={IC.animal}
         />
         <Cifra
-          titulo="Tratamientos abiertos"
-          ayuda="No anulados y con dosis programadas pendientes."
-          vacio="No hay tratamientos con dosis pendientes."
+          titulo="Tratamientos en curso"
           a="/tratamientos"
           cargar={contarTratamientosAbiertos}
           icono={IC.trat}
         />
       </div>
 
-      <h2 className="titulo-seccion">Requiere atención</h2>
+      <h2 className="titulo-seccion">Para revisar</h2>
       <div className="paneles">
         <BajoMinimo />
         <PorVencer />

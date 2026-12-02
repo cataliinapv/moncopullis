@@ -17,13 +17,15 @@ Funciona en computador, tablet y celular. En Android se puede instalar como app:
 | Crear usuarios y cambiar su rol o estado | Sí | No | No |
 | Importar datos | Sí | No | No |
 | Vincular su propio Telegram | Sí | Sí | No |
-| Ver auditoría y exportar datos | Sí | No | Sí |
+| Ver el historial (auditoría) y exportar datos | Sí | No | Sí |
 
 Si un botón no aparece, es porque su rol no tiene esa acción.
 
-## Resumen
+## Inicio
 
-Al entrar aparece un saludo con la fecha del día y, debajo, tarjetas con las cifras principales (bajo el mínimo, lotes por vencer, alertas, animales y tratamientos abiertos; cada rol ve las que le corresponden). El borde rojo indica que algo requiere atención. Pulse una tarjeta para ir al detalle. Debajo aparecen los medicamentos bajo el mínimo, los lotes por vencer y los últimos tratamientos.
+Al entrar aparece el saludo con la fecha y tarjetas con las cifras principales. Las que dicen **Revisar** en rojo necesitan atención; las que dicen **Al día** están en orden. Toque una tarjeta para ver el detalle.
+
+**Botón Registrar:** en el celular es el círculo verde del centro de la barra de abajo; en el computador y la tablet está arriba del menú. Abre directo el formulario de un tratamiento nuevo. Debajo aparecen los medicamentos bajo el mínimo, los lotes por vencer y los últimos tratamientos.
 
 ## Inventario
 
@@ -64,12 +66,12 @@ Si una dosis no se aplicó, use **Omitir** y escriba el motivo. El ADMIN puede *
 
 Se crean solas cuando un medicamento baja del mínimo, un lote vence en 60 días o menos, o una dosis se atrasa. El sistema las revisa después de cada registro y además cada hora, aunque nadie esté usando el panel. Se cierran solas cuando el problema se resuelve. También se pueden cerrar a mano con **Resolver** y un comentario. Si el problema sigue (por ejemplo, el stock sigue bajo), la alerta se vuelve a abrir en el siguiente cálculo, para que no se olvide.
 
-## Maestros
+## Personas y proveedores (antes «Maestros»)
 
 Propietarios (ADMIN y OPERARIO), proveedores y usuarios (solo ADMIN). El RUT se valida con su dígito verificador.
 
 **Crear un usuario (ADMIN)**
-1. Maestros → **Usuarios** → **Nuevo usuario**.
+1. Personas y proveedores → **Usuarios** → **Nuevo usuario**.
 2. Escriba RUT, nombres, apellidos, correo, teléfono (opcional) y elija el rol.
 3. Pulse **Crear usuario**. El panel muestra una contraseña temporal. Cópiela con **Copiar** y entréguela a la persona por un medio privado. No se vuelve a mostrar: si se pierde, hay que pedir al responsable técnico que la restablezca.
 
@@ -78,6 +80,10 @@ Para cambiar el rol o desactivar a alguien, pulse **Editar** en su fila. No pued
 ## Primer ingreso
 
 La persona entra con su correo y la contraseña temporal. Antes de ver el panel tiene que elegir una contraseña nueva de al menos 10 caracteres y escribirla dos veces. Desde ahí entra siempre con la nueva.
+
+## Historial (auditoría)
+
+Muestra cada cambio en una frase, agrupado por día: quién lo hizo, qué cambió, a qué hora y desde dónde (Panel, App, Telegram o Automático). No se puede modificar ni borrar.
 
 ## Exportar (ADMIN y AUDITOR)
 
@@ -105,7 +111,7 @@ Sirve para traer datos de otro sistema. Pulse **Importar**, elija el archivo JSO
 
 **Registrar una dosis:** escriba lo que aplicó, por ejemplo «apliqué 5 ml de oxitetraciclina a la 123456789». El bot muestra el animal, el medicamento, la cantidad, el lote y el resguardo de leche. Nada se guarda hasta que pulse **Confirmar**. Si algo está mal, pulse **Cancelar** y escríbalo de nuevo.
 
-**Cambiar de cuenta de Telegram:** toque sus iniciales → **Desvincular Telegram** y confirme. Los registros que no alcanzó a confirmar se cancelan. Después puede vincular otra cuenta con un código nuevo. Si perdió el teléfono, el ADMIN puede desvincularlo desde Maestros → Usuarios.
+**Cambiar de cuenta de Telegram:** toque sus iniciales → **Desvincular Telegram** y confirme. Los registros que no alcanzó a confirmar se cancelan. Después puede vincular otra cuenta con un código nuevo. Si perdió el teléfono, el ADMIN puede desvincularlo desde Personas y proveedores → Usuarios.
 
 **Consultas:** `/stock` (medicamentos bajo el mínimo), `/animal DIIO` (últimas dosis), `/resguardo DIIO` (si puede entregar leche) y `/ayuda`.
 

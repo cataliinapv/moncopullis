@@ -1001,3 +1001,32 @@ html[data-modales] body { overflow: hidden; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @keyframes trazar { to { stroke-dashoffset: 0; } }
 @keyframes latido { 0% { transform: scale(0.97); } 60% { transform: scale(1.03); } 100% { transform: none; } }
+
+/* Inicio de sesión centrado y fijo (sin desplazamiento) con foto en alta calidad */
+.login-pantalla {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100dvh; padding: 20px 16px;
+}
+.login-pantalla > div { width: 100%; }
+.login-foto { background-image: url('/fondo-campo.webp'); background-position: center 65%; transform: none; }
+@media (max-width: 900px) { .login-foto { background-image: url('/fondo-campo-cel.webp'); background-position: 58% 70%; } }
+.login-portada { padding: 0 0 22px; }
+.login-pantalla .login { margin: 0 auto; }
+.login-pie { margin: 18px 0 0; }
+/* Con pantalla de altura normal no hay scroll; si el teclado del celular achica la vista, se permite */
+@media (min-height: 640px) {
+  html:has(.login-pantalla), html:has(.login-pantalla) body { overflow: hidden; height: 100%; }
+}
+@media (max-height: 760px) {
+  .login-logo { width: 64px; height: 64px; border-radius: 20px; margin-bottom: 8px; }
+  .login-logo svg { width: 36px; height: 36px; }
+  .login-portada h1 { font-size: 1.9rem; }
+  .login-portada { padding-bottom: 16px; }
+  .login-pantalla .login { padding: 20px; }
+}
+@media (max-height: 700px) {
+  .login-portada p, .login-pantalla .login > .muted { display: none; }
+  .login-portada h1 { font-size: 1.7rem; }
+  .login-pie { margin-top: 10px; font-size: 0.85rem; }
+  .login-pantalla label { margin-top: 0.7rem; }
+}

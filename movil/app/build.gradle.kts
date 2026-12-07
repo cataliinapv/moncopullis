@@ -24,8 +24,10 @@ android {
         applicationId = "cl.moncopulli.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // El flujo de publicación (.github/workflows/apk.yml) los entrega con -PversionCode y -PversionName;
+        // en el computador quedan en 1 / "1.0".
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

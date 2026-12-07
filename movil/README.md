@@ -204,6 +204,54 @@ Desde la carpeta `movil/`:
 
 Para compartir el APK sin cable: Android 8.0 o superior. Hay que permitir "Instalar apps desconocidas" en la app desde la que se abre el archivo, y Play Protect puede advertir que la app no es reconocida porque no viene de Play Store.
 
+## Publicar en GitHub (sin Play Store)
+
+La app se distribuye desde **GitHub Releases**: enlace fijo para el equipo
+`https://github.com/cataliinapv/moncopullis/releases/latest`. Al abrir la app con internet, si hay una versión
+más nueva aparece **"Hay una versión nueva"** con el botón **Actualizar** (descarga el APK; Android pide tocar
+**Instalar**). No es una actualización silenciosa: Android siempre pide confirmar fuera de Play Store.
+
+### Una sola vez: clave de firma y secretos
+
+Todas las versiones deben ir firmadas con la **misma clave**; si se pierde, nadie podrá actualizar sin desinstalar.
+Guárdala fuera del repositorio (por ejemplo en un pendrive y en tu gestor de contraseñas). En UCRT64:
+
+```bash
+export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
+"$JAVA_HOME/bin/keytool" -genkeypair -v -keystore ~/moncopulli-release.jks -alias moncopulli \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Luego, en GitHub → **Settings → Secrets and variables → Actions → New repository secret**, crea estos seis.
+Para no copiar a mano (al copiar desde el chat la clave puede quedar con puntos ocultos «•»), cada comando deja
+el valor en el portapapeles y solo lo pegas con Ctrl+V:
+
+| Secreto | Valor |
+|---|---|
+| `KEYSTORE_BASE64` | `base64 -w0 ~/moncopulli-release.jks \| clip` |
+| `KEYSTORE_PASSWORD` | la contraseña del almacén que elegiste en keytool |
+| `KEY_ALIAS` | `moncopulli` |
+| `KEY_PASSWORD` | la contraseña de la clave (keytool usa la misma si no pediste otra) |
+| `SUPABASE_URL` | `grep '^SUPABASE_URL' ~/moncopullis/movil/local.properties \| cut -d= -f2 \| tr -d '\r\n' \| clip` |
+| `SUPABASE_ANON_KEY` | `grep '^SUPABASE_ANON_KEY' ~/moncopullis/movil/local.properties \| cut -d= -f2 \| tr -d '\r\n' \| clip` |
+
+### Cada vez que quieras publicar
+
+```bash
+cd ~/moncopullis && git checkout main && git pull origin main
+git tag v1.1 && git push origin v1.1
+```
+
+El flujo **Publicar APK** (`.github/workflows/apk.yml`) compila, corre las pruebas, firma y publica
+`moncopulli.apk` y `version.json`. El número interno de versión sube solo. Usa una etiqueta nueva cada vez
+(`v1.2`, `v1.3`…).
+
+### Primera instalación de la versión firmada
+
+Los APK compilados a mano (debug) tienen otra firma: hay que **desinstalar una vez** e instalar el de GitHub.
+Antes de desinstalar, abre la app con internet y revisa en **Actividad** que no queden registros por enviar
+(se pierden al desinstalar). Desde ahí, las actualizaciones se instalan encima sin perder nada.
+
 ## Pruebas
 
 Las pruebas unitarias de la app cubren la creación de parámetros para las funciones RPC, la hora que se fija en la cola sin conexión, el umbral de stock bajo mínimo y el cálculo de días hasta el vencimiento. Se ejecutan en la JVM, sin teléfono ni credenciales de Supabase:

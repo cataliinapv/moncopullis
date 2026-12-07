@@ -1,5 +1,6 @@
 package cl.moncopulli.app.ui
 
+import cl.moncopulli.app.ui.comun.AvisoActualizacion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -40,6 +41,8 @@ fun AppRoot(
         is EstadoSesion.ErrorConexion ->
             PantallaError(e.mensaje, viewModel::reintentar, viewModel::cerrarSesion, sinBarras)
     }
+    // Versión nueva en GitHub (sin Play Store): se ofrece una vez al abrir la app
+    AvisoActualizacion()
 }
 
 @Composable

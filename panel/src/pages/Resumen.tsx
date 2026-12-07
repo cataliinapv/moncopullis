@@ -53,7 +53,8 @@ interface CifraProps {
 }
 
 function Cifra({ titulo, a, cargar, icono, tablas, alerta }: CifraProps) {
-  const q = useConsulta(cargar, [], 'resumen.cifras')
+  // Un nombre por tarjeta: si compartieran memoria, todas mostrarían la misma cifra
+  const q = useConsulta(cargar, [], `resumen.cifra.${a}.${titulo}`)
   useTiempoReal(tablas, q.refrescar)
   const id = useId()
   const enAlerta = alerta && q.estado === 'ok' && (q.datos ?? 0) > 0

@@ -1,55 +1,96 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useSesion } from '../auth/SesionProvider'
 import { useAviso } from '../components/Avisos'
-import { CampoSelect } from '../components/Campos'
-import { leerTabla } from '../data/consultas'
+import { CampoSelect, CampoTexto } from '../components/Campos'
+import { Tabla, type Columna } from '../components/Tabla'
 import { ejecutar } from '../data/ejecutar'
-import { descargar, generarArchivo, LIMITE_FILAS, nombreArchivo, sha256Hex, tablasPara, type Formato } from '../lib/exportar'
+import {
+  listarUsuariosPublico, modulosPara, obtenerModulo, textoFiltros, type ClaveModulo, type FiltrosExportacion,
+} from '../data/exportacion'
+import { useConsulta } from '../data/useConsulta'
+import { etiqueta, ROLES } from '../lib/etiquetas'
+import { descargar, LIMITE_FILAS, nombreArchivo, nombrePersona, sha256Hex } from '../lib/exportar'
 import { formatoNumero } from '../lib/formato'
+import { generarXlsx, textoCelda, type Celda, type ColumnaXlsx } from '../lib/xlsx'
+
+const FILAS_VISTA = 10
 
 interface Resultado {
   archivo: string
+  modulo: string
   filas: number
   sha256: string
   truncado: boolean
+  columnas: ColumnaXlsx[]
+  muestra: Celda[][]
 }
+
+interface FilaVista { n: number; celdas: Celda[] }
 
 export function Exportar() {
   const { perfil } = useSesion()
-  const tablas = tablasPara(perfil?.rol)
+  const modulos = modulosPara(perfil?.rol)
   const aviso = useAviso()
-  const [tabla, setTabla] = useState('')
-  const [formato, setFormato] = useState<Formato>('CSV')
+  const usuarios = useConsulta(listarUsuariosPublico, [])
+  const [clave, setClave] = useState<ClaveModulo | ''>('')
+  const [usuarioId, setUsuarioId] = useState('')
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
   const [resultado, setResultado] = useState<Resultado | null>(null)
+  const modulo = modulos.find((m) => m.clave === clave)
 
   async function exportar(ev: FormEvent) {
     ev.preventDefault()
-    const destino = tablas.find((x) => x.tabla === tabla)
-    if (!destino) {
-      setError('Elige la tabla que quieres exportar.')
+    if (!modulo) {
+      setError('Elige qué quieres descargar.')
+      return
+    }
+    if (modulo.filtroFecha && desde && hasta && desde > hasta) {
+      setError('La fecha "Desde" no puede ser posterior a "Hasta".')
       return
     }
     setError('')
     setResultado(null)
     setTrabajando(true)
     try {
-      const filas = await leerTabla(destino.tabla, destino.columnas, LIMITE_FILAS)
-      const contenido = generarArchivo(filas, formato)
-      const sha256 = await sha256Hex(contenido)
-      await ejecutar('fn_registrar_exportacion', { p_alcance: destino.tabla, p_formato: formato, p_filas: filas.length, p_sha256: sha256 })
-      const archivo = nombreArchivo(destino.tabla, formato)
-      descargar(contenido, archivo, formato)
-      setResultado({ archivo, filas: filas.length, sha256, truncado: filas.length >= LIMITE_FILAS })
-      aviso('Exportación lista.')
+      const filtros: FiltrosExportacion = {
+        usuarioId: modulo.filtroUsuario && usuarioId ? Number(usuarioId) : null,
+        desde: modulo.filtroFecha && desde ? desde : null,
+        hasta: modulo.filtroFecha && hasta ? hasta : null,
+      }
+      const persona = usuarios.datos?.find((u) => u.id === filtros.usuarioId)
+      const tabla = await obtenerModulo(modulo.clave, filtros)
+      const bytes = generarXlsx({ nombre: modulo.titulo, columnas: tabla.columnas, filas: tabla.filas })
+      const sha256 = await sha256Hex(bytes)
+      await ejecutar('fn_registrar_exportacion', {
+        p_alcance: modulo.clave, p_formato: 'XLSX', p_filas: tabla.filas.length, p_sha256: sha256,
+        p_filtros: textoFiltros(filtros, persona ? nombrePersona(persona) : null) || null,
+      })
+      const archivo = nombreArchivo(modulo.titulo)
+      descargar(bytes, archivo)
+      setResultado({
+        archivo, modulo: modulo.titulo, filas: tabla.filas.length, sha256, truncado: tabla.truncado,
+        columnas: tabla.columnas, muestra: tabla.filas.slice(0, FILAS_VISTA),
+      })
+      aviso('Archivo Excel descargado.')
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'No se pudo exportar.')
+      setError(e instanceof Error ? e.message : 'No se pudo descargar el archivo.')
     }
     setTrabajando(false)
   }
 
-  if (tablas.length === 0) {
+  const columnasVista = useMemo<Columna<FilaVista>[]>(
+    () => (resultado?.columnas ?? []).map((c, i) => ({
+      titulo: c.titulo,
+      numerica: c.tipo === 'numero',
+      render: (f: FilaVista) => textoCelda(f.celdas[i], c.tipo) || '—',
+    })),
+    [resultado],
+  )
+
+  if (modulos.length === 0) {
     return (
       <>
         <h1>Exportar</h1>
@@ -60,39 +101,91 @@ export function Exportar() {
 
   return (
     <>
-      <h1>Exportar</h1>
-      <p className="muted">
-        Descarga una tabla completa en CSV (para Excel) o JSON. Cada exportación queda registrada con la huella SHA-256 del archivo.
-      </p>
+      <h1>Exportar a Excel</h1>
+      <p className="muted">Elige qué quieres descargar. El archivo se abre con Excel y cada descarga queda registrada.</p>
       <form className="exportar-form" onSubmit={(ev) => void exportar(ev)} noValidate>
-        <CampoSelect etiqueta="Tabla" value={tabla} onChange={(e) => setTabla(e.target.value)}>
-          <option value="">Elige una tabla</option>
-          {tablas.map((x) => (
-            <option key={x.tabla} value={x.tabla}>{x.texto}</option>
+        <CampoSelect
+          etiqueta="Qué descargar"
+          value={clave}
+          ayuda={modulo?.detalle}
+          onChange={(e) => {
+            setClave(e.target.value as ClaveModulo | '')
+            setResultado(null)
+            setError('')
+          }}
+        >
+          <option value="">Elige una opción</option>
+          {modulos.map((m) => (
+            <option key={m.clave} value={m.clave}>{m.titulo}</option>
           ))}
         </CampoSelect>
-        <CampoSelect etiqueta="Formato" value={formato} onChange={(e) => setFormato(e.target.value as Formato)}>
-          <option value="CSV">CSV (Excel)</option>
-          <option value="JSON">JSON</option>
-        </CampoSelect>
+        {modulo?.filtroUsuario && (
+          <CampoSelect
+            etiqueta="Persona (opcional)"
+            value={usuarioId}
+            ayuda={modulo.filtroUsuario}
+            onChange={(e) => setUsuarioId(e.target.value)}
+          >
+            <option value="">Todas las personas</option>
+            {(usuarios.datos ?? []).map((u) => (
+              <option key={u.id} value={u.id}>{nombrePersona(u)} ({etiqueta(ROLES, u.rol)})</option>
+            ))}
+          </CampoSelect>
+        )}
+        {modulo?.filtroFecha && (
+          <div className="exportar-fechas">
+            <div>
+              <CampoTexto etiqueta="Desde (opcional)" type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
+            </div>
+            <div>
+              <CampoTexto etiqueta="Hasta (opcional)" type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
+            </div>
+            <p className="campo-ayuda">{modulo.filtroFecha}.</p>
+          </div>
+        )}
         <div className="form-acciones">
           <button type="submit" className="btn btn-primario" disabled={trabajando}>
-            {trabajando ? 'Exportando…' : 'Exportar'}
+            {trabajando ? 'Preparando archivo…' : 'Descargar Excel'}
           </button>
         </div>
       </form>
       {error && <p role="alert" className="form-error">{error}</p>}
       {resultado && (
-        <section className="detalle" aria-labelledby="t-resultado">
+        <section className="detalle exportar-resultado" aria-labelledby="t-resultado">
           <h2 id="t-resultado">Archivo descargado</h2>
-          <p>{resultado.archivo}: {formatoNumero(resultado.filas)} filas.</p>
+          <p>
+            <strong>{resultado.archivo}</strong>
+            <br />
+            {resultado.modulo}: {formatoNumero(resultado.filas)} {resultado.filas === 1 ? 'fila' : 'filas'}.
+          </p>
           {resultado.truncado && (
             <p role="note" className="advertencia">
-              Se alcanzó el límite de {formatoNumero(LIMITE_FILAS)} filas: puede haber más datos que no se incluyeron.
+              El archivo llegó al máximo de {formatoNumero(LIMITE_FILAS)} filas: hay más datos que no se incluyeron.
+              Usa las fechas o la persona para descargar por partes.
             </p>
           )}
-          <p>Huella SHA-256:</p>
-          <p className="huella">{resultado.sha256}</p>
+          {resultado.filas === 0 ? (
+            <p className="vacio">No hay datos con esos filtros. El archivo solo trae los títulos de las columnas.</p>
+          ) : (
+            <>
+              <h3 className="exportar-vista-titulo">
+                {resultado.filas > FILAS_VISTA ? `Así se ve el archivo (primeras ${FILAS_VISTA} filas)` : 'Así se ve el archivo'}
+              </h3>
+              <div className="exportar-vista">
+                <Tabla
+                  caption={`Vista previa de ${resultado.archivo}`}
+                  columnas={columnasVista}
+                  filas={resultado.muestra.map((celdas, n) => ({ n, celdas }))}
+                  clave={(f) => f.n}
+                />
+              </div>
+            </>
+          )}
+          <details className="exportar-huella">
+            <summary>Código de verificación del archivo</summary>
+            <p className="huella">{resultado.sha256}</p>
+            <p className="campo-ayuda">Sirve para comprobar más adelante que el archivo no fue modificado.</p>
+          </details>
         </section>
       )}
     </>

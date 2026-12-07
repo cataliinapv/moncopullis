@@ -1001,3 +1001,168 @@ html[data-modales] body { overflow: hidden; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @keyframes trazar { to { stroke-dashoffset: 0; } }
 @keyframes latido { 0% { transform: scale(0.97); } 60% { transform: scale(1.03); } 100% { transform: none; } }
+
+/* Inicio de sesión centrado y fijo (sin desplazamiento) con foto en alta calidad */
+.login-pantalla {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100dvh; padding: 20px 16px;
+}
+.login-pantalla > div { width: 100%; }
+.login-foto { background-image: url('/fondo-campo.webp'); background-position: center 65%; transform: none; }
+@media (max-width: 900px) { .login-foto { background-image: url('/fondo-campo-cel.webp'); background-position: 58% 70%; } }
+.login-portada { padding: 0 0 22px; }
+.login-pantalla .login { margin: 0 auto; }
+.login-pie { margin: 18px 0 0; }
+/* Con pantalla de altura normal no hay scroll; si el teclado del celular achica la vista, se permite */
+@media (min-height: 640px) {
+  html:has(.login-pantalla), html:has(.login-pantalla) body { overflow: hidden; height: 100%; }
+}
+@media (max-height: 760px) {
+  .login-logo { width: 64px; height: 64px; border-radius: 20px; margin-bottom: 8px; }
+  .login-logo svg { width: 36px; height: 36px; }
+  .login-portada h1 { font-size: 1.9rem; }
+  .login-portada { padding-bottom: 16px; }
+  .login-pantalla .login { padding: 20px; }
+}
+@media (max-height: 700px) {
+  .login-portada p, .login-pantalla .login > .muted { display: none; }
+  .login-portada h1 { font-size: 1.7rem; }
+  .login-pie { margin-top: 10px; font-size: 0.85rem; }
+  .login-pantalla label { margin-top: 0.7rem; }
+}
+
+/* ===== Hilo B: Registrar dosis / tratamiento, pantalla Dosis por aplicar, En vivo ===== */
+/* PC y tablet: dos acciones arriba del menú lateral */
+.registrar-acciones { display: grid; gap: 8px; margin-bottom: 12px; }
+.registrar-acciones .registrar-lateral { margin-bottom: 0; }
+.nav-lateral a.registrar-tratamiento, .registrar-hoja a.registrar-tratamiento {
+  color: var(--accent); background: var(--vidrio-fuerte); border: 1px solid var(--vidrio-linea); font-weight: 800;
+}
+.nav-lateral a.registrar-tratamiento:hover { background: var(--accent-suave); filter: none; }
+.registrar-dosis[aria-current='page'] { box-shadow: 0 0 0 3px var(--accent-suave); }
+@media (prefers-color-scheme: dark) {
+  .nav-lateral a.registrar-tratamiento, .registrar-hoja a.registrar-tratamiento { color: var(--accent); }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .registrar-acciones .registrar-lateral { min-height: 76px; line-height: 1.15; text-align: center; }
+}
+
+/* Teléfono: el círculo verde abre una hoja con las dos acciones (no sobresale de la barra) */
+.menu-registrar { display: none; }
+@media (max-width: 640px) {
+  .nav-inferior button.nav-registrar {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+    min-height: 66px; padding: 0 2px; font: inherit; font-size: 0.75rem; font-weight: 800; color: var(--accent);
+    background: none; border: 0; cursor: pointer; transform: none;
+  }
+  .nav-inferior button.nav-registrar[aria-expanded='true'] .icono { background: var(--accent-osc); }
+  .menu-registrar {
+    position: fixed; left: 8px; right: 8px; z-index: 30; display: block;
+    bottom: calc(var(--alto-nav-inf) + 22px + env(safe-area-inset-bottom, 0px));
+    padding: 10px; border-radius: 24px; background: var(--vidrio-menu);
+    border: 1px solid var(--vidrio-borde); box-shadow: var(--sombra-vidrio);
+  }
+  .registrar-hoja { margin: 0; gap: 10px; }
+  .registrar-hoja .registrar-lateral {
+    display: flex; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 18px;
+    font-size: 1.15rem; font-weight: 800; border-radius: 18px; text-decoration: none;
+  }
+  .registrar-hoja .registrar-dosis { color: #fff; }
+}
+@media (max-width: 640px) and (prefers-color-scheme: dark) {
+  .nav-inferior button.nav-registrar[aria-expanded='true'] .icono { background: #5fb784; }
+  .registrar-hoja .registrar-dosis { color: #0f1a13; }
+}
+
+/* Pantalla Dosis por aplicar (como el Inicio de la app) */
+.hero-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-contadores { margin: 8px 0 0; font-size: 1.15rem; font-weight: 700; color: #e4f3e9; }
+.hero-atrasadas { display: inline-block; padding: 1px 10px; color: #9b2226; background: #fde3e1; border-radius: 999px; }
+.en-vivo { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 0.85rem; font-weight: 700; color: #e4f3e9; background: rgb(255 255 255 / 0.14); border-radius: 999px; }
+.en-vivo-punto { width: 9px; height: 9px; border-radius: 50%; background: #5ee08f; box-shadow: 0 0 0 0 rgb(94 224 143 / 0.6); animation: latir-vivo 2s ease-out infinite; }
+@keyframes latir-vivo { 70% { box-shadow: 0 0 0 7px rgb(94 224 143 / 0); } 100% { box-shadow: 0 0 0 0 rgb(94 224 143 / 0); } }
+.grilla-dosis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.tarjeta-dosis {
+  display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border-radius: 22px;
+  background: var(--vidrio-fuerte); border: 1px solid var(--vidrio-borde); box-shadow: var(--sombra-vidrio);
+}
+.tarjeta-atrasada { border-left: 5px solid var(--danger); }
+.td-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.td-cuando { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tarjeta-atrasada .td-cuando { color: var(--danger); }
+.td-diio { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.td-med { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.td-cat { margin: 0; color: var(--muted); }
+.td-autor { margin: 8px 0 0; padding-top: 8px; font-weight: 600; color: var(--accent); border-top: 1px solid var(--vidrio-linea); }
+.td-acciones { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 12px; }
+.td-acciones .btn { min-height: 52px; font-size: 1.05rem; }
+.insignia-info { color: #2c5d8a; background: rgb(44 93 138 / 0.12); }
+@media (prefers-color-scheme: dark) { .insignia-info { color: #9cc8f0; background: rgb(156 200 240 / 0.14); } }
+.hero-dosis + .vacio, .hero-dosis + .esqueleto { margin-top: 0; }
+
+/* Confirmación al aplicar */
+.resultado-aplicacion { display: grid; justify-items: start; gap: 6px; }
+.resultado-ok { display: inline-grid; place-items: center; width: 56px; height: 56px; margin: 4px 0; color: #fff; background: #1f8a4c; border-radius: 50%; }
+.resultado-linea { margin: 0; font-size: 1.1rem; }
+@media (prefers-color-scheme: dark) { .resultado-ok { color: #0f1a13; background: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .en-vivo-punto { animation: none; } }
+
+/* hilo D: logo nuevo (emblema vaca, cordillera y potrero). Trae su propio círculo blanco: sin recuadro de color. */
+.logo-emblema { display: block; flex: none; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.marca .logo-emblema { width: 40px; height: 40px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.18)); }
+.login-logo { width: 112px; height: 112px; margin-bottom: 10px; background: none; border: 0; border-radius: 50%; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.login-logo .logo-emblema { width: 100%; height: 100%; filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.4)); }
+@media (max-height: 760px) {
+  .login-logo { width: 80px; height: 80px; margin-bottom: 6px; }
+}
+/* fin hilo D */
+/* Hilo B: ajustes de los botones Registrar */
+.nav-lateral a.registrar-lateral { justify-content: flex-start; gap: 10px; padding: 6px 16px; text-align: left; line-height: 1.2; }
+.nav-lateral a.registrar-dosis[aria-current='page'] { background: var(--accent); border-left: 0; }
+@media (min-width: 641px) and (max-width: 1023px) {
+  .nav-lateral a.registrar-lateral { justify-content: center; gap: 4px; padding: 6px 2px; font-size: 0.72rem; text-align: center; }
+}
+@media (min-width: 1280px) { .cifras { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
+/* hilo C: Exportar a Excel e Historial con filtros */
+.exportar-form { max-width: 520px; }
+.exportar-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.exportar-fechas > div { min-width: 0; }
+.exportar-fechas .campo-ayuda { grid-column: 1 / -1; }
+.exportar-resultado h2 { margin-bottom: 0.25rem; }
+.exportar-resultado p strong { overflow-wrap: anywhere; }
+.exportar-vista-titulo { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
+.exportar-vista { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; }
+.exportar-vista .tabla { min-width: 100%; font-size: 0.9rem; }
+.exportar-vista .tabla th, .exportar-vista .tabla td { white-space: nowrap; }
+.exportar-huella { margin-top: 1.25rem; }
+.exportar-huella summary { cursor: pointer; font-weight: 600; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.historial-filtros { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto; align-items: end; gap: 0 12px; margin-bottom: 14px; }
+.historial-filtros > div { min-width: 0; }
+.historial-limpiar { min-height: 50px; }
+.historial-item.historial-item-c { display: block; padding: 0; }
+.historial-boton {
+  display: grid; grid-template-columns: 3.6rem 1fr auto auto; align-items: center; gap: 4px 12px;
+  width: 100%; min-height: 52px; padding: 12px 0; font: inherit; color: inherit; text-align: left;
+  background: none; border: 0; border-radius: 12px; cursor: pointer;
+}
+.historial-boton:focus-visible { outline: 3px solid var(--accent-suave); outline-offset: 2px; }
+.historial-sin-detalle { grid-template-columns: 3.6rem 1fr auto; cursor: default; }
+.historial-quien { font-weight: 800; }
+.historial-ver { font-size: 0.85rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.historial-detalle { margin: 0 0 12px calc(3.6rem + 12px); padding: 10px 14px; border-radius: 14px; background: var(--vidrio-linea); }
+.historial-detalle p { margin: 0; }
+.historial-cambios { margin: 6px 0 0; padding-left: 1.2rem; }
+.historial-cambios li { margin: 2px 0; font-weight: 600; }
+@media (max-width: 640px) {
+  .exportar-fechas { grid-template-columns: 1fr; }
+  .historial-filtros { grid-template-columns: 1fr; }
+  .historial-limpiar { margin-top: 10px; }
+  .historial-boton { grid-template-columns: 1fr auto; }
+  .historial-boton .historial-frase { grid-column: 1 / -1; grid-row: 1; }
+  .historial-boton .historial-hora { grid-column: 1; grid-row: 2; }
+  .historial-boton .origen { grid-column: 2; grid-row: 2; justify-self: end; }
+  .historial-boton .historial-ver { grid-column: 1 / -1; grid-row: 3; }
+  .historial-detalle { margin-left: 0; }
+}
+/* fin hilo C */
+.resultado-aplicacion .advertencia { justify-self: stretch; }

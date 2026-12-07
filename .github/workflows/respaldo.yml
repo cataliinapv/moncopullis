@@ -28,9 +28,18 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           mkdir respaldo
-          supabase db dump --db-url "$DB_URL" -f respaldo/esquema.sql
-          supabase db dump --db-url "$DB_URL" --data-only -f respaldo/datos.sql
-          supabase db dump --db-url "$DB_URL" --role-only -f respaldo/roles.sql
+          # Se cuentan las filas antes y después del dump: si alguien registró algo mientras tanto
+          # (por ejemplo una exportación), el dump se repite para que el conteo calce con lo respaldado.
+          for intento in 1 2 3; do
+            docker run --rm -i postgres:17 psql "$DB_URL" -At -F= < pruebas/respaldo/contar_filas.sql > antes.txt
+            supabase db dump --db-url "$DB_URL" -f respaldo/esquema.sql
+            supabase db dump --db-url "$DB_URL" --data-only -f respaldo/datos.sql
+            supabase db dump --db-url "$DB_URL" --role-only -f respaldo/roles.sql
+            docker run --rm -i postgres:17 psql "$DB_URL" -At -F= < pruebas/respaldo/contar_filas.sql > origen.txt
+            if cmp -s antes.txt origen.txt; then break; fi
+            echo "Hubo cambios durante el dump (intento $intento); se repite"
+            if [ "$intento" = 3 ]; then echo "La base cambió en los 3 intentos; no se puede verificar"; exit 1; fi
+          done
 
       - name: Restaurar en un contenedor limpio y comparar filas por tabla
         env:
@@ -40,7 +49,7 @@ jobs:
           until docker exec restaura pg_isready -U postgres -h localhost; do sleep 2; done; sleep 10
           for f in roles esquema datos; do docker exec restaura psql -U supabase_admin -h localhost -d postgres -q -f /r/$f.sql > /dev/null 2>&1 || true; done
           docker exec -i restaura psql -U supabase_admin -h localhost -d postgres -At -F= < pruebas/respaldo/contar_filas.sql > restaurado.txt
-          docker run --rm -i postgres:17 psql "$DB_URL" -At -F= < pruebas/respaldo/contar_filas.sql > origen.txt
+          # origen.txt viene del paso anterior: es el conteo de la base en el momento del dump
           diff origen.txt restaurado.txt
           echo "Restauración verificada: $(wc -l < origen.txt) tablas con las mismas filas"
 

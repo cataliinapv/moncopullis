@@ -7,6 +7,7 @@ import { Tabla, type Columna } from '../components/Tabla'
 import { listarMedicamentos, listarTodosMedicamentos } from '../data/consultas'
 import type { Medicamento } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
+import { useTiempoReal } from '../data/tiempoReal'
 import { FormMedicamento } from '../formularios/FormMedicamento'
 import { formatoNumero } from '../lib/formato'
 import { esAdmin as rolAdmin, puedeOperar as rolOpera } from '../lib/permisos'
@@ -57,6 +58,7 @@ export function Inventario() {
   const admin = rolAdmin(perfil?.rol)
   const opera = rolOpera(perfil?.rol)
   const q = useConsulta(admin ? listarTodosMedicamentos : listarMedicamentos, [admin])
+  useTiempoReal(['medicamento', 'lote', 'movimiento_inventario'], q.refrescar)
   const [params, setParams] = useSearchParams()
   const filtro = leerFiltro(params.get('filtro'))
   const [texto, setTexto] = useState('')

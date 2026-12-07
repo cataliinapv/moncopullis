@@ -2,10 +2,8 @@ package cl.moncopulli.app.ui.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.Brush
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -152,21 +149,16 @@ fun LoginScreen(
     }
 }
 
-/** Logo de la app: la vaca blanca sobre el verde Principal, igual que el ícono del lanzador. */
+/**
+ * Logo de la app: el emblema de Agrícola Moncopulli (vaca de frente, cordillera y potrero), el mismo del ícono
+ * del lanzador y del panel web. Trae su propio círculo blanco, así que va directo sobre el verde, sin recuadro.
+ */
 @Composable
 private fun LogoMoncopulli(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(80.dp)
-            // Esquinas más redondeadas que el resto de la app (6 dp) a propósito: imita el ícono del lanzador.
-            .background(SobrePrincipal.copy(alpha = 0.14f), RoundedCornerShape(24.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.logo_moncopulli),
-            // Decorativo: "Moncopulli" está justo debajo; así TalkBack no lo lee dos veces.
-            contentDescription = null,
-            modifier = Modifier.width(56.dp).aspectRatio(1020.5f / 831.5f),
-        )
-    }
+    Image(
+        painter = painterResource(R.drawable.logo_moncopulli),
+        // Decorativo: "Moncopulli" está justo debajo; así TalkBack no lo lee dos veces.
+        contentDescription = null,
+        modifier = modifier.size(104.dp),
+    )
 }

@@ -89,7 +89,7 @@ fun AppPrincipal(
     Scaffold(
         modifier = modifier,
         topBar = {
-            // Rediseño: barra clara del color del fondo, título grande en Nunito y acciones en pastillas.
+            // Rediseño: barra clara del color del fondo, título grande en Inter y acciones en pastillas.
             TopAppBar(
                 // Una línea: con fuente grande se corta con "…" en vez de partir la palabra (DEF-01).
                 title = {

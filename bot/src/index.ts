@@ -5,6 +5,7 @@ import { importarExportacion } from './importar';
 import { conCabecerasSeguridad } from './cabeceras';
 import { procesarUpdate, type Update } from './bot';
 import { crearDependencias } from './clientes';
+import { mantenerActivo } from './mantener';
 
 interface Entorno {
   TELEGRAM_WEBHOOK_SECRET: string;
@@ -83,5 +84,9 @@ async function enrutar(req: Request, env: Entorno, ctx: ExecutionContext): Promi
 export default {
   async fetch(req: Request, env: Entorno, ctx: ExecutionContext): Promise<Response> {
     return conCabecerasSeguridad(await enrutar(req, env, ctx));
+  },
+  // Tarea diaria (wrangler.toml, [triggers]): evita que Supabase pause el proyecto por inactividad
+  async scheduled(_ev: ScheduledController, env: Entorno, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(mantenerActivo(env.SUPABASE_URL, env.SUPABASE_ANON_KEY).then(() => undefined));
   },
 };

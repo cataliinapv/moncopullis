@@ -53,7 +53,7 @@ interface CifraProps {
 }
 
 function Cifra({ titulo, a, cargar, icono, tablas, alerta }: CifraProps) {
-  const q = useConsulta(cargar, [])
+  const q = useConsulta(cargar, [], 'resumen.cifras')
   useTiempoReal(tablas, q.refrescar)
   const id = useId()
   const enAlerta = alerta && q.estado === 'ok' && (q.datos ?? 0) > 0
@@ -94,7 +94,7 @@ function DiasLote({ fecha }: { fecha: string }) {
 }
 
 function BajoMinimo() {
-  const q = useConsulta(listarMedicamentos, [])
+  const q = useConsulta(listarMedicamentos, [], 'resumen.medicamentos')
   useTiempoReal(['medicamento'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-bajo">
@@ -132,7 +132,7 @@ function BajoMinimo() {
 }
 
 function PorVencer() {
-  const q = useConsulta(() => listarLotesPorVencer(MAX_LISTA), [])
+  const q = useConsulta(() => listarLotesPorVencer(MAX_LISTA), [], 'resumen.lotes')
   useTiempoReal(['lote'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-vencer">
@@ -157,7 +157,7 @@ function PorVencer() {
 }
 
 function UltimosTratamientos() {
-  const q = useConsulta(() => listarTratamientos(MAX_LISTA), [])
+  const q = useConsulta(() => listarTratamientos(MAX_LISTA), [], 'resumen.tratamientos')
   useTiempoReal(['tratamiento'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-trat">
@@ -185,7 +185,7 @@ function UltimosTratamientos() {
 }
 
 function AplicadasHoy({ opera }: { opera: boolean }) {
-  const q = useConsulta(() => listarDosisAplicadasHoy(new Date(), MAX_LISTA), [])
+  const q = useConsulta(() => listarDosisAplicadasHoy(new Date(), MAX_LISTA), [], 'resumen.aplicadas')
   useTiempoReal(['dosis'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-aplicadas">

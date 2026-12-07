@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import type { User } from '@supabase/supabase-js'
 import { getSupabase, faltanVariables } from '../lib/supabase'
 import { obtenerPerfil } from '../data/consultas'
+import { limpiarConsultasRecientes } from '../data/useConsulta'
 import type { PerfilUsuario } from '../data/tipos'
 
 interface Sesion {
@@ -78,6 +79,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Si cambia la cuenta se borra el perfil anterior; si solo se recarga, se mantiene mientras llega el nuevo
     if (ultimoId.current !== usuarioId) {
+      // Otra cuenta (o cierre de sesión): nada de lo que vio la anterior se muestra a la nueva
+      limpiarConsultasRecientes()
       ultimoId.current = usuarioId
       setPerfil(null)
       setErrorPerfil(false)

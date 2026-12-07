@@ -1,4 +1,4 @@
-import { lazy, type ReactElement } from 'react'
+import { lazy, useEffect, type ReactElement } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { SesionProvider, useSesion } from './auth/SesionProvider'
 import { Layout } from './components/Layout'
@@ -21,8 +21,34 @@ const Inventario = lazy(() => import('./pages/Inventario').then((m) => ({ defaul
 const Maestros = lazy(() => import('./pages/Maestros').then((m) => ({ default: m.Maestros })))
 const Tratamientos = lazy(() => import('./pages/Tratamientos').then((m) => ({ default: m.Tratamientos })))
 
+/**
+ * Con la sesión abierta, descarga el código de las demás pantallas cuando el teléfono está libre:
+ * así, al tocar el menú, la pantalla aparece al instante en vez de esperar la descarga.
+ */
+function precargarPantallas(): () => void {
+  const cargar = () => {
+    void import('./pages/Dosis')
+    void import('./pages/Inventario')
+    void import('./pages/Animales')
+    void import('./pages/Tratamientos')
+    void import('./pages/Alertas')
+    void import('./pages/Maestros')
+    void import('./pages/Auditoria')
+    void import('./pages/Exportar')
+    void import('./pages/Importar')
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(cargar, { timeout: 3000 })
+    return () => window.cancelIdleCallback(id)
+  }
+  const t = setTimeout(cargar, 1500) // Safari del iPhone no tiene requestIdleCallback
+  return () => clearTimeout(t)
+}
+
 function RequiereSesion() {
   const { usuario, cargando } = useSesion()
+  const conSesion = !!usuario
+  useEffect(() => (conSesion ? precargarPantallas() : undefined), [conSesion])
   if (cargando) {
     return (
       <div className="pantalla-centrada">

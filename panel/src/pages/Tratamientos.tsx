@@ -24,7 +24,7 @@ export function filtrarTratamientos(filas: Tratamiento[], filtro: FiltroTrat, te
 }
 
 export function Tratamientos() {
-  const q = useConsulta(listarTratamientos, [])
+  const q = useConsulta(listarTratamientos, [], 'tratamientos')
   useTiempoReal(['tratamiento'], q.refrescar)
   const [filtro, setFiltro] = useState<FiltroTrat>('todos')
   const [texto, setTexto] = useState('')

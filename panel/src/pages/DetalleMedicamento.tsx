@@ -69,8 +69,8 @@ export const DetalleMedicamento = forwardRef<HTMLElement, Props>(function Detall
   { med, esAdmin, puedeOperar, onCerrar, recargarLista },
   ref,
 ) {
-  const lotes = useConsulta(() => listarLotes(med.id), [med.id])
-  const movs = useConsulta(() => listarMovimientos(med.id), [med.id])
+  const lotes = useConsulta(() => listarLotes(med.id), [med.id], 'medicamento.lotes')
+  const movs = useConsulta(() => listarMovimientos(med.id), [med.id], 'medicamento.movimientos')
   useTiempoReal(['lote', 'movimiento_inventario'], () => { lotes.refrescar(); movs.refrescar() })
   const [dlg, setDlg] = useState<Dialogo>(null)
 

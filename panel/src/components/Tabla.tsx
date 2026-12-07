@@ -1,6 +1,4 @@
-import { motion } from 'framer-motion'
-import type { ReactNode } from 'react'
-import { useVariantesFila } from './Animaciones'
+import type { CSSProperties, ReactNode } from 'react'
 
 export interface Columna<T> {
   titulo: string
@@ -20,7 +18,6 @@ interface TablaProps<T> {
 
 /** Tabla en escritorio; en móvil cada fila se muestra como una tarjeta (ver index.css). */
 export function Tabla<T>({ caption, columnas, filas, clave, onSeleccionar, seleccionada }: TablaProps<T>) {
-  const variantes = useVariantesFila()
   return (
     <table className="tabla">
       <caption className="sr-only">{caption}</caption>
@@ -38,13 +35,12 @@ export function Tabla<T>({ caption, columnas, filas, clave, onSeleccionar, selec
           const id = clave(fila)
           const activa = seleccionada === id
           return (
-            <motion.tr
+            // Entrada con animación CSS (transform/opacity, en la tarjeta gráfica): más liviana que una
+            // animación de JavaScript por fila en listas largas. Solo corre al aparecer la fila.
+            <tr
               key={id}
-              custom={i}
-              variants={variantes}
-              initial="oculto"
-              animate="visible"
-              className={activa ? 'fila-activa' : undefined}
+              className={activa ? 'fila-entra fila-activa' : 'fila-entra'}
+              style={{ '--retraso': `${Math.min(i, 10) * 25}ms` } as CSSProperties}
             >
               {columnas.map((c, j) => (
                 <td key={c.titulo} data-label={c.titulo} className={c.numerica ? 'num' : undefined}>
@@ -62,7 +58,7 @@ export function Tabla<T>({ caption, columnas, filas, clave, onSeleccionar, selec
                   )}
                 </td>
               ))}
-            </motion.tr>
+            </tr>
           )
         })}
       </tbody>

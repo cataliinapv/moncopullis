@@ -1263,15 +1263,24 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .nav-inferior .nav-item .indicador { top: 6px; }
 }
 /* Contraseña con botón "Ver" / "Ocultar" dentro del campo (área táctil de 44 px) */
-.campo-clave { position: relative; }
-.campo-clave input { padding-right: 3.75rem; }
-.btn-ver-clave {
-  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
-  display: inline-grid; place-items: center; min-height: 44px; min-width: 48px; padding: 0 8px;
-  font: inherit; font-size: 0.95rem; font-weight: 700; color: var(--accent);
-  background: transparent; border: 0; border-radius: 10px; cursor: pointer;
+/* Contraseña: el campo y el botón del ojo son dos casillas separadas dentro de un mismo recuadro.
+   Así, al seleccionar el texto, el azul queda solo en la casilla del texto y nunca pasa por debajo del ojo. */
+.campo-clave {
+  display: flex; align-items: stretch; min-height: 50px;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden;
 }
-.btn-ver-clave:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.campo-clave:focus-within { border-color: var(--accent); outline: 3px solid var(--accent-suave); }
+.campo-clave input,
+.login-pantalla .login .campo-clave input {
+  flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 0 0.75rem;
+  border: 0; border-radius: 0; outline: none; background: transparent;
+}
+.btn-ver-clave {
+  flex: none; display: inline-grid; place-items: center; width: 56px; padding: 0;
+  color: var(--accent); background: var(--surface); border: 0; border-left: 1.5px solid var(--border);
+  cursor: pointer;
+}
+.btn-ver-clave:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 /* Ojo animado: cerrado por defecto, se abre al mostrar la contraseña */
 .ojo .ojo-parpado, .ojo .ojo-pupila, .ojo .ojo-pestanas {
   transform-box: view-box; transform-origin: 12px 12px;
@@ -1283,3 +1292,18 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .ojo-abierto .ojo-parpado { transform: scaleY(1); }
 .ojo-abierto .ojo-pupila { transform: scale(1); opacity: 1; transition-delay: 0.1s; }
 .ojo-abierto .ojo-pestanas { opacity: 0; }
+/* Fluidez: el punto "En vivo" late con transform/opacity (los procesa la tarjeta gráfica);
+   antes animaba box-shadow, que obliga a repintar la pantalla en cada cuadro sin parar. */
+.en-vivo-punto { position: relative; box-shadow: none; animation: none; }
+.en-vivo-punto::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit;
+  animation: latir-vivo-v2 2s ease-out infinite; will-change: transform, opacity;
+}
+@keyframes latir-vivo-v2 { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+/* Dosis por aplicar: el encabezado ya no es verde, los textos van con los colores normales */
+.hero-contadores { color: var(--text); }
+.hero-atrasadas { color: var(--danger); background: var(--danger-bg); }
+.en-vivo { color: var(--accent); background: var(--accent-suave); }
+/* Filas de tabla: aparecen con un leve desplazamiento, escalonadas (máx. 10 filas de retraso) */
+.fila-entra { animation: fila-entra 0.18s ease-out both; animation-delay: var(--retraso, 0ms); }
+@keyframes fila-entra { from { opacity: 0; transform: translateY(8px); } }

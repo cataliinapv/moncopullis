@@ -1396,3 +1396,59 @@ input[type='date']::-webkit-date-and-time-value, input[type='datetime-local']::-
 .importar-pasos { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 2px; font-weight: 600; }
 .importar-formato { margin-top: 12px; }
 .importar-formato summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+
+/* ===== Funciones en prueba (Beta) ===== */
+.etiqueta-beta {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.5;
+  color: var(--warn); background: var(--warn-bg); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  vertical-align: middle; white-space: nowrap;
+}
+.titulo-con-etiqueta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.titulo-con-etiqueta .etiqueta-beta { margin-left: 0; font-size: 0.75rem; }
+.aviso-beta {
+  margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; font-size: 0.9375rem;
+  color: var(--text); background: var(--warn-bg); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+}
+.boton-lector { overflow: visible; }
+.boton-lector-beta {
+  position: absolute; top: -6px; right: -8px; padding: 1px 6px; border-radius: 999px;
+  font-size: 0.625rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--warn); background: var(--warn-bg); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+/* ===== Teléfonos angostos (iPhone SE, Android de 320-360 px) ===== */
+@media (max-width: 640px) {
+  /* Las 5 pestañas siempre caben: ninguna empuja a "Más" fuera de la barra */
+  .nav-inferior { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .nav-inferior .nav-texto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  /* Cada pestaña toma el ancho de su texto y se reparten el espacio sobrante (los textos no se tocan) */
+  .nav-inferior { padding-inline: 6px; grid-template-columns: repeat(5, auto); justify-content: space-between; }
+  .nav-inferior .nav-item { font-size: 0.6875rem; padding: 0; letter-spacing: -0.01em; }
+  .nav-inferior .nav-item[aria-current='page'], .nav-inferior .nav-registrar { font-weight: 700; }
+  .nav-inferior .nav-texto { overflow: visible; text-overflow: clip; }
+  .nav-inferior .icono { width: 44px; }
+  .nav-inferior .indicador { width: 44px; margin-left: -22px; }
+}
+@media (max-width: 400px) {
+  /* Campo del lector a lo ancho y Buscar debajo, para que se lea el número completo */
+  .lector-campo { flex-wrap: wrap; }
+  .lector-campo input { flex-basis: 100%; }
+  .lector-campo .btn { flex: 1; }
+}
+
+/* ===== Lector compacto ===== */
+.aviso-beta { padding: 6px 12px; font-size: 0.875rem; margin-bottom: 12px; }
+.lector-panel { padding: 14px; }
+.lector-etiqueta { font-size: 1rem; }
+.lector-campo input { min-height: 48px; font-size: 1.125rem; }
+.lector-conectar { align-items: center; gap: 8px; }
+.lector-conectar .btn { min-height: 40px; padding-block: 6px; font-size: 0.9375rem; }
+.lector-opciones summary { cursor: pointer; font-size: 0.875rem; color: var(--muted); }
+.lector-opciones[open] { flex-basis: 100%; }
+#t-csv { font-size: 1.0625rem; margin-bottom: 8px; }
+.ficha-seccion .zona-archivo { padding-block: 16px; }
+.zona-archivo svg { width: 28px; height: 28px; }

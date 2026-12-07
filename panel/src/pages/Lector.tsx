@@ -5,6 +5,7 @@ import { useAviso } from '../components/Avisos'
 import { CampoSelect } from '../components/Campos'
 import { FichaAnimal } from '../components/FichaAnimal'
 import { FormularioDialogo } from '../components/FormularioDialogo'
+import { EtiquetaBeta } from '../components/EtiquetaBeta'
 import { IconoLector } from '../components/IconoLector'
 import { ZonaArchivo } from '../components/ZonaArchivo'
 import {
@@ -283,12 +284,12 @@ export function Lector() {
   const r = resultado
   return (
     <>
-      <h1>Lector de bastón</h1>
-      <p className="muted">Pistolea el arete y aparece todo el animal. Si es nuevo, te ofrece agregarlo.</p>
+      <h1 className="titulo-con-etiqueta">Lector de bastón <EtiquetaBeta /></h1>
+      <p className="aviso-beta" role="note">En prueba. ¿No funciona tu bastón? Avísanos la marca y el modelo.</p>
 
       <section className="lector-panel" aria-label="Lectura">
         <label htmlFor="lector-campo" className="lector-etiqueta">
-          <IconoLector tam={26} /> Número del chip o DIIO
+          <IconoLector tam={22} /> Chip o DIIO
         </label>
         <div className="lector-campo">
           <input
@@ -312,11 +313,7 @@ export function Lector() {
             Buscar
           </button>
         </div>
-        <p className="campo-ayuda">
-          {conexion
-            ? `Conectado a ${conexion.nombre}. Pistolea cuando quieras.`
-            : 'Si tu bastón escribe solo el número, pistolea y listo.'}
-        </p>
+        {conexion && <p className="campo-ayuda">Conectado a {conexion.nombre}.</p>}
 
         <div className="lector-conectar">
           {conexion ? (
@@ -325,23 +322,26 @@ export function Lector() {
             <>
               {hayBluetoothWeb() && (
                 <button type="button" className="btn" disabled={conectando} onClick={() => void conectar('ble')}>
-                  Conectar por Bluetooth
+                  Bluetooth
                 </button>
               )}
               {hayPuertoSerieWeb() && (
                 <>
                   <button type="button" className="btn" disabled={conectando} onClick={() => void conectar('serie')}>
-                    Conectar por cable o puerto COM
+                    Cable o COM
                   </button>
-                  <CampoSelect etiqueta="Velocidad del puerto" value={String(baudios)} onChange={(e) => setBaudios(Number(e.target.value))}
-                    ayuda="Déjala en 9.600 si no sabes.">
-                    {BAUDIOS.map((b) => <option key={b} value={b}>{formatoNumero(b)}</option>)}
-                  </CampoSelect>
+                  <details className="lector-opciones">
+                    <summary>Velocidad</summary>
+                    <CampoSelect etiqueta="Velocidad del puerto" value={String(baudios)} onChange={(e) => setBaudios(Number(e.target.value))}
+                      ayuda="Si no sabes, déjala en 9.600.">
+                      {BAUDIOS.map((b) => <option key={b} value={b}>{formatoNumero(b)}</option>)}
+                    </CampoSelect>
+                  </details>
                 </>
               )}
               {!hayBluetoothWeb() && !hayPuertoSerieWeb() && (
                 <p className="campo-ayuda">
-                  Este equipo no se conecta directo al bastón. Usa la app Android o sube el archivo del bastón aquí abajo.
+                  Para Bluetooth usa la app Android.
                 </p>
               )}
             </>
@@ -373,8 +373,7 @@ export function Lector() {
           <section className="lector-aviso">
             <h2>¿Es este animal?</h2>
             <p>
-              El chip {formatoChip(r.chip)} no está asignado, pero el animal con DIIO {textoDiio(r.sugerido.diio)} no tiene
-              chip y su número calza. Revisa el arete antes de confirmar.
+              Chip {formatoChip(r.chip)} → DIIO {textoDiio(r.sugerido.diio)} (sin chip). Revisa el arete.
             </p>
             {opera && (
               <div className="form-acciones">
@@ -401,11 +400,10 @@ export function Lector() {
       </div>
 
       <section className="ficha-seccion" aria-labelledby="t-csv">
-        <h2 id="t-csv">Subir archivo del bastón</h2>
-        <p className="muted">Si pistoleaste sin internet, sube aquí el archivo que guarda el bastón (CSV, de cualquier marca).</p>
+        <h2 id="t-csv">Archivo del bastón</h2>
         <ZonaArchivo
-          titulo="Arrastra el archivo aquí"
-          ayuda="o toca para elegirlo"
+          titulo="Sube el CSV del bastón"
+          ayuda="Arrástralo o toca aquí"
           aceptar=".csv,.txt,text/csv,text/plain"
           elegido={csv?.archivo}
           alElegir={(f) => void cargarCsv(f)}

@@ -153,52 +153,105 @@ fun LectorScreen(
         }
     }
 
+    ContenidoLector(
+        ui = ui,
+        modifier = modifier,
+        acciones = AccionesLector(
+            onPermisos = { pedirPermisos.launch(BastonBluetooth.PERMISOS) },
+            onEncender = { runCatching { encender.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
+            onAjustes = { runCatching { contexto.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
+            onConectar = viewModel::conectar,
+            onDesconectar = viewModel::desconectar,
+            onBuscarEquipos = viewModel::buscarEquipos,
+            onLeer = viewModel::escrito,
+            onArchivo = { elegirArchivo.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
+            onAgregarCsv = viewModel::agregarDesdeCsv,
+            onAsignarCsv = viewModel::asignarDesdeCsv,
+            onAbrir = viewModel::abrirAnimal,
+            onVincular = viewModel::vincular,
+            onNoEsEste = viewModel::noEsEste,
+            onAgregar = viewModel::agregar,
+        ),
+    )
+}
+
+/** Lo que la pantalla puede pedir (separado del ViewModel para poder dibujarla con datos de prueba). */
+internal class AccionesLector(
+    val onPermisos: () -> Unit = {},
+    val onEncender: () -> Unit = {},
+    val onAjustes: () -> Unit = {},
+    val onConectar: (EquipoBaston) -> Unit = {},
+    val onDesconectar: () -> Unit = {},
+    val onBuscarEquipos: () -> Unit = {},
+    val onLeer: (String) -> Boolean = { false },
+    val onArchivo: () -> Unit = {},
+    val onAgregarCsv: (cl.moncopulli.app.data.lector.Lectura) -> Unit = {},
+    val onAsignarCsv: (String, AnimalCorto) -> Unit = { _, _ -> },
+    val onAbrir: (Long) -> Unit = {},
+    val onVincular: (String, Long) -> Unit = { _, _ -> },
+    val onNoEsEste: (String) -> Unit = {},
+    val onAgregar: (String?, String?, String, String?) -> Unit = { _, _, _, _ -> },
+)
+
+@Composable
+internal fun ContenidoLector(ui: LectorUi, acciones: AccionesLector, modifier: Modifier = Modifier) {
+    val a = acciones
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item(key = "beta") {
+            Text(
+                "En prueba. ¿No funciona tu bastón? Avísanos la marca y el modelo.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AdvertenciaFondo, MaterialTheme.shapes.small)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
         item(key = "conexion") {
             TarjetaConexion(
                 ui = ui,
-                onPermisos = { pedirPermisos.launch(BastonBluetooth.PERMISOS) },
-                onEncender = { runCatching { encender.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
-                onAjustes = { runCatching { contexto.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
-                onConectar = viewModel::conectar,
-                onDesconectar = viewModel::desconectar,
-                onBuscar = viewModel::buscarEquipos,
+                onPermisos = a.onPermisos,
+                onEncender = a.onEncender,
+                onAjustes = a.onAjustes,
+                onConectar = a.onConectar,
+                onDesconectar = a.onDesconectar,
+                onBuscar = a.onBuscarEquipos,
             )
         }
         item(key = "manual") {
-            CampoManual(onLeer = viewModel::escrito, onArchivo = { elegirArchivo.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) })
+            CampoManual(onLeer = a.onLeer, onArchivo = a.onArchivo)
         }
         ui.aviso?.let { a -> item(key = "aviso") { AvisoLista(a) } }
         if (ui.pendientes > 0) {
             item(key = "pendientes") {
                 Text(
-                    if (ui.pendientes == 1) "1 lectura guardada en el teléfono; se enviará al volver internet."
-                    else "${ui.pendientes} lecturas guardadas en el teléfono; se enviarán al volver internet.",
+                    if (ui.pendientes == 1) "1 lectura por enviar (sin internet)."
+                    else "${ui.pendientes} lecturas por enviar (sin internet).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         if (ui.procesandoCsv) item(key = "csv-cargando") { Cargando("Revisando el archivo…") }
-        ui.csv?.let { c -> item(key = "csv") { ResumenArchivo(c, onAgregar = viewModel::agregarDesdeCsv, onAsignar = viewModel::asignarDesdeCsv) } }
+        ui.csv?.let { c -> item(key = "csv") { ResumenArchivo(c, onAgregar = a.onAgregarCsv, onAsignar = a.onAsignarCsv) } }
         item(key = "resultado") {
             ResultadoLectura(
                 r = ui.resultado,
                 ocupado = ui.ocupado,
-                onAbrir = viewModel::abrirAnimal,
-                onVincular = viewModel::vincular,
-                onNoEsEste = viewModel::noEsEste,
-                onAgregar = viewModel::agregar,
+                onAbrir = a.onAbrir,
+                onVincular = a.onVincular,
+                onNoEsEste = a.onNoEsEste,
+                onAgregar = a.onAgregar,
             )
         }
         if (ui.sesion.isNotEmpty()) {
             item(key = "sesion-titulo") { EncabezadoSeccion("Leídos ahora", cantidad = ui.sesion.size) }
             items(ui.sesion, key = { it.id }) { f ->
-                TarjetaMonco(onClick = f.animalId?.let { id -> { viewModel.abrirAnimal(id) } }) {
+                TarjetaMonco(onClick = f.animalId?.let { id -> { a.onAbrir(id) } }) {
                     Text(f.numero, style = MaterialTheme.typography.titleSmall)
                     Text(
                         "${horaChile(f.hora.atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime())} · ${f.detalle}",
@@ -246,7 +299,7 @@ private fun TarjetaConexion(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconoCirculo(R.drawable.ic_lector, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondaryContainer)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Bastón lector", style = MaterialTheme.typography.titleMedium)
+                Text("Bastón", style = MaterialTheme.typography.titleMedium)
                 Text(textoEstado(ui), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -262,35 +315,30 @@ private fun TarjetaConexion(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 if (ui.emparejados.isNotEmpty()) {
-                    Text("Toca tu bastón para conectarlo:", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    Text("Toca tu bastón:", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                     ui.emparejados.forEach { eq -> FilaEquipo(eq, onConectar) }
                 }
                 ui.cercanos.forEach { eq -> FilaEquipo(eq, onConectar) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     OutlinedButton(onClick = onBuscar, enabled = !ui.buscandoEquipos) {
-                        Text(if (ui.buscandoEquipos) "Buscando…" else "Buscar bastones")
+                        Text(if (ui.buscandoEquipos) "Buscando…" else "Buscar")
                     }
-                    TextButton(onClick = onAjustes) { Text("Emparejar en Ajustes") }
+                    TextButton(onClick = onAjustes) { Text("Emparejar") }
                 }
-                Text(
-                    "Si tu bastón escribe como teclado, no hace falta conectarlo aquí: solo pistolea.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
 }
 
 private fun textoEstado(ui: LectorUi): String = when {
-    !ui.hayBluetooth -> "Este teléfono no tiene Bluetooth. Puedes escribir el número o cargar el archivo del bastón."
-    !ui.permisos -> "Para conectar el bastón, la app necesita permiso de Bluetooth."
-    !ui.encendido -> "El Bluetooth está apagado."
+    !ui.hayBluetooth -> "Este teléfono no tiene Bluetooth."
+    !ui.permisos -> "Falta el permiso de Bluetooth."
+    !ui.encendido -> "Bluetooth apagado."
     else -> when (val e = ui.estado) {
-        is EstadoBaston.Conectado -> "Conectado a ${e.nombre}. Pistolea un animal."
+        is EstadoBaston.Conectado -> "Conectado a ${e.nombre}."
         is EstadoBaston.Conectando -> "Conectando con ${e.nombre}…"
-        is EstadoBaston.Reconectando -> "Se perdió ${e.nombre}. Reintentando… (enciéndelo o acércalo)"
-        is EstadoBaston.Desconectado -> "Sin bastón conectado."
+        is EstadoBaston.Reconectando -> "Reconectando con ${e.nombre}…"
+        is EstadoBaston.Desconectado -> "Sin conectar."
     }
 }
 
@@ -309,6 +357,7 @@ private fun FilaEquipo(e: EquipoBaston, onConectar: (EquipoBaston) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
     var texto by rememberSaveable { mutableStateOf("") }
@@ -316,7 +365,7 @@ private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
         if (onLeer(texto)) texto = ""
     }
     TarjetaMonco {
-        Text("Escribe o pistolea el número", style = MaterialTheme.typography.titleSmall)
+        Text("Chip o DIIO", style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
             value = texto,
             onValueChange = { nuevo ->
@@ -328,7 +377,7 @@ private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
                     texto = nuevo.take(60)
                 }
             },
-            placeholder = { Text("Chip (15 dígitos) o DIIO (9 dígitos)") },
+            placeholder = { Text("Escribe o pistolea") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { leer() }),
@@ -336,9 +385,13 @@ private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
             colors = coloresCampo(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(top = 4.dp),
+        ) {
             Button(onClick = ::leer, enabled = texto.isNotBlank()) { Text("Buscar") }
-            OutlinedButton(onClick = onArchivo) { Text("Cargar archivo del bastón") }
+            OutlinedButton(onClick = onArchivo) { Text("Subir CSV") }
         }
     }
 }
@@ -389,7 +442,7 @@ private fun ResultadoLectura(
 ) {
     when (r) {
         Resultado.Esperando -> Text(
-            "Cuando leas un animal, aquí aparece todo: datos, resguardo de leche, árbol familiar e historial.",
+            "Lee un animal para ver su ficha.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -413,7 +466,7 @@ private fun ResultadoLectura(
             var confirmar by remember(r) { mutableStateOf(false) }
             TarjetaMonco {
                 Text("Chip nuevo: ${formatoChip(r.chip)}", style = MaterialTheme.typography.titleMedium)
-                Text("Parece ser el animal con DIIO ${r.animal.diio} (${etiquetaCategoria(r.animal.categoria)}), que todavía no tiene chip.")
+                Text("¿Es el DIIO ${r.animal.diio} (${etiquetaCategoria(r.animal.categoria)}, sin chip)?")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     Button(onClick = { confirmar = true }, enabled = !ocupado) { Text("Sí, es ese") }
                     OutlinedButton(onClick = { onNoEsEste(r.chip) }, enabled = !ocupado) { Text("No, es otro") }
@@ -441,7 +494,7 @@ private fun ResultadoLectura(
                     r.chip?.let { "Chip ${formatoChip(it)}" } ?: "DIIO ${r.diio}",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text("Este animal no está registrado.")
+                Text("No está registrado.")
                 Button(onClick = { agregando = true }, enabled = !ocupado, modifier = Modifier.padding(top = 8.dp)) {
                     Text("Agregar animal")
                 }

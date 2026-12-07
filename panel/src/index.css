@@ -1262,3 +1262,24 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .nav-inferior .nav-item .icono { margin-top: 6px; }
   .nav-inferior .nav-item .indicador { top: 6px; }
 }
+/* Contraseña con botón "Ver" / "Ocultar" dentro del campo (área táctil de 44 px) */
+.campo-clave { position: relative; }
+.campo-clave input { padding-right: 3.75rem; }
+.btn-ver-clave {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: inline-grid; place-items: center; min-height: 44px; min-width: 48px; padding: 0 8px;
+  font: inherit; font-size: 0.95rem; font-weight: 700; color: var(--accent);
+  background: transparent; border: 0; border-radius: 10px; cursor: pointer;
+}
+.btn-ver-clave:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+/* Ojo animado: cerrado por defecto, se abre al mostrar la contraseña */
+.ojo .ojo-parpado, .ojo .ojo-pupila, .ojo .ojo-pestanas {
+  transform-box: view-box; transform-origin: 12px 12px;
+  transition: transform 0.32s var(--curva), opacity 0.2s ease;
+}
+.ojo .ojo-parpado { transform: scaleY(-1); }
+.ojo .ojo-pupila { transform: scale(0); opacity: 0; }
+.ojo .ojo-pestanas { opacity: 1; }
+.ojo-abierto .ojo-parpado { transform: scaleY(1); }
+.ojo-abierto .ojo-pupila { transform: scale(1); opacity: 1; transition-delay: 0.1s; }
+.ojo-abierto .ojo-pestanas { opacity: 0; }

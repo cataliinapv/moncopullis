@@ -31,6 +31,7 @@ export function Login() {
   const { usuario, cargando } = useSesion()
   const [email, setEmail] = useState('')
   const [clave, setClave] = useState('')
+  const [verClave, setVerClave] = useState(false)
   const [estado, setEstado] = useState<Estado>('listo')
   const [entrar, setEntrar] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -52,11 +53,7 @@ export function Login() {
       const { error: err } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password: clave })
       if (err) {
         setEstado('listo')
-        setError(
-          err.status === 400
-            ? 'Correo o contraseña incorrectos.'
-            : 'No se pudo iniciar sesión. Inténtalo de nuevo en unos minutos.',
-        )
+        setError(mensajeErrorLogin(err.status))
         return
       }
       setEstado('exito')
@@ -95,15 +92,30 @@ export function Login() {
               onChange={(e) => setEmail(e.target.value)}
             />
             <label htmlFor="clave">Contraseña</label>
-            <input
-              id="clave"
-              type="password"
-              autoComplete="current-password"
-              required
-              disabled={ocupado}
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-            />
+            <div className="campo-clave">
+              <input
+                id="clave"
+                type={verClave ? 'text' : 'password'}
+                autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                disabled={ocupado}
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-ver-clave"
+                aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={verClave}
+                aria-controls="clave"
+                onClick={() => setVerClave((v) => !v)}
+              >
+                <OjoAnimado abierto={verClave} />
+              </button>
+            </div>
             <div aria-live="assertive" className="mensaje-error">
               {error}
             </div>
@@ -122,5 +134,35 @@ export function Login() {
         <p className="login-pie">Agrícola Moncopulli · Puyehue</p>
       </Pagina>
     </div>
+  )
+}
+
+/**
+ * Texto para el error de inicio de sesión. Sin respuesta del servidor (status 0 o sin status) es un problema
+ * de conexión, no de contraseña: decirlo claro evita que la persona crea que su clave cambió.
+ */
+export function mensajeErrorLogin(status: number | undefined): string {
+  if (status === 400) return 'Correo o contraseña incorrectos.'
+  if (status === 429) return 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.'
+  if (!status) return 'No se pudo conectar con el servidor. Revisa tu internet (prueba con datos móviles) y vuelve a intentarlo.'
+  return 'No se pudo iniciar sesión. Inténtalo de nuevo en unos minutos.'
+}
+
+/**
+ * Ojo que se abre al mostrar la contraseña. Cerrado: el párpado superior baja (queda como una sola curva)
+ * y se ven las pestañas; abierto: el párpado sube y aparece la pupila. Solo usa transform y opacity,
+ * que se animan bien también en Safari del iPhone.
+ */
+function OjoAnimado({ abierto }: { abierto: boolean }) {
+  return (
+    <svg className={`ojo${abierto ? ' ojo-abierto' : ''}`} viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"
+      fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path className="ojo-parpado" d="M2 12C6 5.5 18 5.5 22 12" />
+      <path d="M2 12C6 18.5 18 18.5 22 12" />
+      <circle className="ojo-pupila" cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+      <g className="ojo-pestanas">
+        <path d="M6 16.2 4.6 18.4M10 17.6 9.5 20.1M14 17.6 14.5 20.1M18 16.2 19.4 18.4" />
+      </g>
+    </svg>
   )
 }

@@ -5,6 +5,7 @@ import { useAviso } from '../components/Avisos'
 import { CampoSelect } from '../components/Campos'
 import { FichaAnimal } from '../components/FichaAnimal'
 import { FormularioDialogo } from '../components/FormularioDialogo'
+import { EtiquetaBeta } from '../components/EtiquetaBeta'
 import { IconoLector } from '../components/IconoLector'
 import { ZonaArchivo } from '../components/ZonaArchivo'
 import {
@@ -283,8 +284,12 @@ export function Lector() {
   const r = resultado
   return (
     <>
-      <h1>Lector de bastón</h1>
+      <h1 className="titulo-con-etiqueta">Lector de bastón <EtiquetaBeta /></h1>
       <p className="muted">Pistolea el arete y aparece todo el animal. Si es nuevo, te ofrece agregarlo.</p>
+      <p className="aviso-beta" role="note">
+        <strong>Función en prueba.</strong> La estamos probando con bastones reales y puede cambiar. Si algo no
+        funciona con tu bastón, avísanos indicando la marca y el modelo.
+      </p>
 
       <section className="lector-panel" aria-label="Lectura">
         <label htmlFor="lector-campo" className="lector-etiqueta">

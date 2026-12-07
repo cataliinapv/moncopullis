@@ -153,24 +153,78 @@ fun LectorScreen(
         }
     }
 
+    ContenidoLector(
+        ui = ui,
+        modifier = modifier,
+        acciones = AccionesLector(
+            onPermisos = { pedirPermisos.launch(BastonBluetooth.PERMISOS) },
+            onEncender = { runCatching { encender.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
+            onAjustes = { runCatching { contexto.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
+            onConectar = viewModel::conectar,
+            onDesconectar = viewModel::desconectar,
+            onBuscarEquipos = viewModel::buscarEquipos,
+            onLeer = viewModel::escrito,
+            onArchivo = { elegirArchivo.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
+            onAgregarCsv = viewModel::agregarDesdeCsv,
+            onAsignarCsv = viewModel::asignarDesdeCsv,
+            onAbrir = viewModel::abrirAnimal,
+            onVincular = viewModel::vincular,
+            onNoEsEste = viewModel::noEsEste,
+            onAgregar = viewModel::agregar,
+        ),
+    )
+}
+
+/** Lo que la pantalla puede pedir (separado del ViewModel para poder dibujarla con datos de prueba). */
+internal class AccionesLector(
+    val onPermisos: () -> Unit = {},
+    val onEncender: () -> Unit = {},
+    val onAjustes: () -> Unit = {},
+    val onConectar: (EquipoBaston) -> Unit = {},
+    val onDesconectar: () -> Unit = {},
+    val onBuscarEquipos: () -> Unit = {},
+    val onLeer: (String) -> Boolean = { false },
+    val onArchivo: () -> Unit = {},
+    val onAgregarCsv: (cl.moncopulli.app.data.lector.Lectura) -> Unit = {},
+    val onAsignarCsv: (String, AnimalCorto) -> Unit = { _, _ -> },
+    val onAbrir: (Long) -> Unit = {},
+    val onVincular: (String, Long) -> Unit = { _, _ -> },
+    val onNoEsEste: (String) -> Unit = {},
+    val onAgregar: (String?, String?, String, String?) -> Unit = { _, _, _, _ -> },
+)
+
+@Composable
+internal fun ContenidoLector(ui: LectorUi, acciones: AccionesLector, modifier: Modifier = Modifier) {
+    val a = acciones
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item(key = "beta") {
+            Text(
+                "Función en prueba. La estamos probando con bastones reales y puede cambiar. Si algo no funciona con " +
+                    "tu bastón, avísanos indicando la marca y el modelo.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AdvertenciaFondo, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        }
         item(key = "conexion") {
             TarjetaConexion(
                 ui = ui,
-                onPermisos = { pedirPermisos.launch(BastonBluetooth.PERMISOS) },
-                onEncender = { runCatching { encender.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
-                onAjustes = { runCatching { contexto.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
-                onConectar = viewModel::conectar,
-                onDesconectar = viewModel::desconectar,
-                onBuscar = viewModel::buscarEquipos,
+                onPermisos = a.onPermisos,
+                onEncender = a.onEncender,
+                onAjustes = a.onAjustes,
+                onConectar = a.onConectar,
+                onDesconectar = a.onDesconectar,
+                onBuscar = a.onBuscarEquipos,
             )
         }
         item(key = "manual") {
-            CampoManual(onLeer = viewModel::escrito, onArchivo = { elegirArchivo.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) })
+            CampoManual(onLeer = a.onLeer, onArchivo = a.onArchivo)
         }
         ui.aviso?.let { a -> item(key = "aviso") { AvisoLista(a) } }
         if (ui.pendientes > 0) {
@@ -184,21 +238,21 @@ fun LectorScreen(
             }
         }
         if (ui.procesandoCsv) item(key = "csv-cargando") { Cargando("Revisando el archivo…") }
-        ui.csv?.let { c -> item(key = "csv") { ResumenArchivo(c, onAgregar = viewModel::agregarDesdeCsv, onAsignar = viewModel::asignarDesdeCsv) } }
+        ui.csv?.let { c -> item(key = "csv") { ResumenArchivo(c, onAgregar = a.onAgregarCsv, onAsignar = a.onAsignarCsv) } }
         item(key = "resultado") {
             ResultadoLectura(
                 r = ui.resultado,
                 ocupado = ui.ocupado,
-                onAbrir = viewModel::abrirAnimal,
-                onVincular = viewModel::vincular,
-                onNoEsEste = viewModel::noEsEste,
-                onAgregar = viewModel::agregar,
+                onAbrir = a.onAbrir,
+                onVincular = a.onVincular,
+                onNoEsEste = a.onNoEsEste,
+                onAgregar = a.onAgregar,
             )
         }
         if (ui.sesion.isNotEmpty()) {
             item(key = "sesion-titulo") { EncabezadoSeccion("Leídos ahora", cantidad = ui.sesion.size) }
             items(ui.sesion, key = { it.id }) { f ->
-                TarjetaMonco(onClick = f.animalId?.let { id -> { viewModel.abrirAnimal(id) } }) {
+                TarjetaMonco(onClick = f.animalId?.let { id -> { a.onAbrir(id) } }) {
                     Text(f.numero, style = MaterialTheme.typography.titleSmall)
                     Text(
                         "${horaChile(f.hora.atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime())} · ${f.detalle}",
@@ -309,6 +363,7 @@ private fun FilaEquipo(e: EquipoBaston, onConectar: (EquipoBaston) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
     var texto by rememberSaveable { mutableStateOf("") }
@@ -336,7 +391,11 @@ private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
             colors = coloresCampo(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(top = 4.dp),
+        ) {
             Button(onClick = ::leer, enabled = texto.isNotBlank()) { Text("Buscar") }
             OutlinedButton(onClick = onArchivo) { Text("Cargar archivo del bastón") }
         }

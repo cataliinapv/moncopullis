@@ -3,6 +3,8 @@ package cl.moncopulli.app.ui.navegacion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -44,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -58,6 +62,7 @@ import cl.moncopulli.app.data.auth.Perfil
 import cl.moncopulli.app.ui.actividad.ActividadScreen
 import cl.moncopulli.app.ui.inicio.InicioScreen
 import cl.moncopulli.app.ui.animales.AnimalesScreen
+import cl.moncopulli.app.ui.comun.EtiquetaBeta
 import cl.moncopulli.app.ui.inventario.InventarioScreen
 import cl.moncopulli.app.ui.lector.LectorScreen
 import cl.moncopulli.app.ui.theme.Urgente
@@ -115,12 +120,8 @@ fun AppPrincipal(
             TopAppBar(
                 // Una línea: con fuente grande se corta con "…" en vez de partir la palabra (DEF-01).
                 title = {
-                    Text(
-                        if (enLector) "Lector de bastón" else actual.etiqueta,
-                        style = MaterialTheme.typography.headlineSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // El lector todavía está en prueba: lleva la etiqueta Beta
+                    TituloBarra(if (enLector) "Lector" else actual.etiqueta, beta = enLector)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -142,18 +143,7 @@ fun AppPrincipal(
         },
         floatingActionButton = {
             // Botón translúcido del lector, en todas las pestañas
-            if (!enLector) {
-                FloatingActionButton(
-                    onClick = { abrirLector() },
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
-                    modifier = Modifier.semantics { contentDescription = "Lector de bastón" },
-                ) {
-                    Icon(painterResource(R.drawable.ic_lector), contentDescription = null)
-                }
-            }
+            if (!enLector) BotonLectorFlotante(onClick = { abrirLector() })
         },
     ) { padding ->
         NavHost(
@@ -222,6 +212,11 @@ private fun DialogoCerrarSesion(
 internal fun BarraInferior(actual: Pestana?, pendientes: Int, rechazados: Int, onElegir: (Pestana) -> Unit) {
     // Barra blanca con borde superior sutil; la pestaña activa lleva una pastilla verde claro.
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+    // Ancho real disponible para cada nombre: en teléfonos angostos o con letra grande no caben los 5 completos
+    val config = LocalConfiguration.current
+    val anchoUtil = config.screenWidthDp / config.fontScale
+    val estrecho = anchoUtil < 400
+    val sinNombres = anchoUtil < 300
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
         Pestana.entries.forEach { p ->
             val esRegistrar = p == Pestana.REGISTRAR
@@ -252,7 +247,18 @@ internal fun BarraInferior(actual: Pestana?, pendientes: Int, rechazados: Int, o
                         Icon(painterResource(p.icono), contentDescription = null)
                     }
                 },
-                label = { Text(p.etiqueta, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Text(
+                        p.etiqueta,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        style = if (estrecho) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
+                        else MaterialTheme.typography.labelMedium,
+                    )
+                },
+                // Si ni con letra chica caben, solo la pestaña activa muestra su nombre (patrón de Material)
+                alwaysShowLabel = !sinNombres,
                 colors = if (esRegistrar) {
                     NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
                 } else {
@@ -323,7 +329,12 @@ internal fun MenuCuenta(perfil: Perfil, onLector: () -> Unit = {}, onCerrarSesio
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("Lector de bastón") },
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Lector de bastón")
+                        EtiquetaBeta(Modifier.padding(start = 8.dp))
+                    }
+                },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_lector), contentDescription = null) },
                 onClick = {
                     abierto = false
@@ -358,4 +369,38 @@ private fun etiquetaRol(rol: String) = when (rol) {
     "OPERARIO" -> "Operario"
     "AUDITOR" -> "Auditor"
     else -> rol
+}
+
+/** Título de la barra superior; con [beta] agrega la etiqueta de función en prueba. */
+@Composable
+internal fun TituloBarra(texto: String, beta: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            texto,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (beta) EtiquetaBeta(Modifier.padding(start = 8.dp))
+    }
+}
+
+/** Botón translúcido del lector de bastón (en prueba), presente en todas las pestañas. */
+@Composable
+internal fun BotonLectorFlotante(onClick: () -> Unit) {
+    // La etiqueta va fuera del botón (encima de su borde) para que no la recorte el círculo
+    Box(Modifier.padding(top = 10.dp, end = 6.dp)) {
+        FloatingActionButton(
+            onClick = onClick,
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+            modifier = Modifier.semantics { contentDescription = "Lector de bastón (en prueba)" },
+        ) {
+            Icon(painterResource(R.drawable.ic_lector), contentDescription = null)
+        }
+        EtiquetaBeta(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-10).dp))
+    }
 }

@@ -9,6 +9,7 @@ import { AvisoProvider } from './Avisos'
 import { MenuCuenta } from './MenuCuenta'
 import { Esqueleto } from './Estado'
 import { BotonLector } from './BotonLector'
+import { EtiquetaBeta } from './EtiquetaBeta'
 import { ICONO_VACA, IconoVaca } from './IconoVaca'
 import { TRAZO_LECTOR } from './IconoLector'
 
@@ -17,6 +18,8 @@ interface Enlace {
   a: string
   texto: string
   icono: string
+  /** Función en prueba: se marca con la etiqueta Beta. */
+  beta?: boolean
   roles: string[]
   /** Va en la barra inferior del teléfono; el resto queda en "Más". */
   barra?: boolean
@@ -29,7 +32,7 @@ const ENLACES: Enlace[] = [
   { a: '/animales', texto: 'Animales', icono: ICONO_VACA, roles: TODOS, barra: true },
   { a: '/inventario', texto: 'Inventario', icono: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10', roles: TODOS, barra: true },
   { a: '/tratamientos', texto: 'Tratamientos', icono: 'M17 3l4 4M19 5l-9 9M14 6l4 4M6 14l4 4M3 21l4-4M7 13l4 4', roles: TODOS, barra: true },
-  { a: '/lector', texto: 'Lector de bastón', icono: TRAZO_LECTOR, roles: TODOS },
+  { a: '/lector', texto: 'Lector de bastón', icono: TRAZO_LECTOR, roles: TODOS, beta: true },
   { a: '/alertas', texto: 'Alertas', icono: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', roles: OPERAN },
   { a: '/maestros', texto: 'Personas y proveedores', icono: 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1a3 3 0 0 0-2-2.8M4 19v-1a3 3 0 0 1 2-2.8', roles: OPERAN },
   { a: '/auditoria', texto: 'Historial', icono: 'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', roles: ['ADMIN', 'AUDITOR'] },
@@ -74,6 +77,7 @@ function Enlaces({ enlaces, grupo }: { enlaces: Enlace[]; grupo: string }) {
               )}
               {e.icono === ICONO_VACA ? <IconoVaca tam={28} /> : <Icono d={e.icono} />}
               <span className="nav-texto">{e.texto}</span>
+              {e.beta && <EtiquetaBeta />}
             </>
           )}
         </NavLink>

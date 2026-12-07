@@ -1439,3 +1439,16 @@ input[type='date']::-webkit-date-and-time-value, input[type='datetime-local']::-
   .lector-campo input { flex-basis: 100%; }
   .lector-campo .btn { flex: 1; }
 }
+
+/* ===== Lector compacto ===== */
+.aviso-beta { padding: 6px 12px; font-size: 0.875rem; margin-bottom: 12px; }
+.lector-panel { padding: 14px; }
+.lector-etiqueta { font-size: 1rem; }
+.lector-campo input { min-height: 48px; font-size: 1.125rem; }
+.lector-conectar { align-items: center; gap: 8px; }
+.lector-conectar .btn { min-height: 40px; padding-block: 6px; font-size: 0.9375rem; }
+.lector-opciones summary { cursor: pointer; font-size: 0.875rem; color: var(--muted); }
+.lector-opciones[open] { flex-basis: 100%; }
+#t-csv { font-size: 1.0625rem; margin-bottom: 8px; }
+.ficha-seccion .zona-archivo { padding-block: 16px; }
+.zona-archivo svg { width: 28px; height: 28px; }

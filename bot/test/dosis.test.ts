@@ -287,3 +287,10 @@ test('todos los botones del panel de opciones caben y se reconocen', async () =>
   const textos = (enviados[0].teclado as { inline: Botones[][] }).inline.map((f) => f.map((b) => b.texto));
   assert.deepEqual(textos, [['Registrar dosis', 'Registrar tratamiento'], ['Consultar animal', 'Stock bajo'], ['Ayuda']]);
 });
+
+test('al AUDITOR (puede_registrar false) la consulta del animal no le ofrece botones para registrar', async () => {
+  const { d, enviados } = falsas(async () => ({ ...ANIMAL, puede_registrar: false }));
+  await procesarUpdate(mensaje('/animal 123456789'), d);
+  assert.match(enviados[0].texto, /Por aplicar:/);
+  assert.deepEqual(datosDe(enviados[0].teclado), []);
+});

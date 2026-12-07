@@ -101,6 +101,8 @@ interface Aplicacion {
 }
 interface Animal {
   diio: string; categoria: string; de_baja: boolean; resguardo_hasta: string | null;
+  // false para el AUDITOR (0021); si no viene (servidor anterior) se muestran los botones
+  puede_registrar?: boolean;
   ultimas: { fecha: string; medicamento: string; cantidad: number; unidad: string; por?: string | null }[];
   tratamientos?: { fecha: string; motivo: string | null; indicado_por?: string; anulado: boolean; pendientes: number; medicamentos: string | null }[];
   pendientes?: Omit<Pendiente, 'diio'>[];
@@ -218,6 +220,7 @@ export function textoAnimal(a: Animal, soloResguardo: boolean, ahora: Date): str
 }
 
 function botonesAnimal(a: Animal, ahora: Date): Botones[][] {
+  if (a.puede_registrar === false) return [];
   const aplicar = (a.pendientes ?? []).map((p) => [{
     texto: `Aplicar ${p.medicamento} (${cuando(p.fecha_programada, p.atrasada, ahora).toLowerCase()})`,
     datos: `p:${p.dosis_id}:${a.diio}`,

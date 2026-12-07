@@ -59,8 +59,8 @@ describe('generarXlsx', () => {
     expect(hojaXml).toContain('<c r="B2" t="inlineStr"><is><t xml:space="preserve">900000077</t></is></c>')
   })
 
-  it('neutraliza fórmulas y escapa XML; las celdas vacías no se escriben', () => {
-    expect(hojaXml).toContain("<t xml:space=\"preserve\">'=HYPERLINK(&quot;http://malo&quot;)</t>")
+  it('el texto que parece fórmula queda como texto (inlineStr, sin apóstrofo); escapa XML; las celdas vacías no se escriben', () => {
+    expect(hojaXml).toContain('t="inlineStr"><is><t xml:space="preserve">=HYPERLINK(&quot;http://malo&quot;)</t>')
     expect(hojaXml).not.toContain('<f>')
     expect(hojaXml).toContain('A &amp; B &lt;c&gt;')
     expect(hojaXml).not.toContain('r="A3"')

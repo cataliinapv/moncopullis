@@ -1,10 +1,10 @@
 import { strToU8, zipSync } from 'fflate'
-import { neutralizarFormula } from './csv'
 
 /**
  * Libro de Excel (.xlsx) mínimo generado en el navegador: una hoja con encabezado en negrita
  * y fondo, primera fila fija con filtro, anchos ajustados al contenido y celdas con su tipo
  * (texto, número, fecha, fecha y hora, hora). Las fechas se escriben en hora de Chile.
+ * El texto va como inlineStr: Excel nunca lo evalúa como fórmula, así que no se antepone apóstrofo.
  */
 
 export type TipoColumna = 'texto' | 'numero' | 'fecha' | 'fechaHora' | 'hora'
@@ -157,7 +157,7 @@ function celdaXml(ref: string, valor: Celda, tipo: TipoColumna): string {
     if (p) return `<c r="${ref}" s="${ESTILO[tipo]}"><v>${serialExcel(p, tipo)}</v></c>`
   }
   if (typeof valor === 'number' && Number.isFinite(valor)) return `<c r="${ref}"><v>${valor}</v></c>`
-  const texto = escaparXml(neutralizarFormula(valor instanceof Date ? textoCelda(valor, 'fechaHora') : String(valor)))
+  const texto = escaparXml(valor instanceof Date ? textoCelda(valor, 'fechaHora') : String(valor))
   return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${texto}</t></is></c>`
 }
 
@@ -178,7 +178,7 @@ function hojaXml(hoja: HojaXlsx): string {
     .map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${anchoColumna(c, filas, i)}" customWidth="1"/>`)
     .join('')
   const encabezado = `<row r="1">${columnas
-    .map((c, i) => `<c r="${letraColumna(i)}1" s="${ESTILO_ENCABEZADO}" t="inlineStr"><is><t xml:space="preserve">${escaparXml(neutralizarFormula(c.titulo))}</t></is></c>`)
+    .map((c, i) => `<c r="${letraColumna(i)}1" s="${ESTILO_ENCABEZADO}" t="inlineStr"><is><t xml:space="preserve">${escaparXml(c.titulo)}</t></is></c>`)
     .join('')}</row>`
   const cuerpo = filas
     .map((f, j) => {

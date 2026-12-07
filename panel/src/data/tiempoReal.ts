@@ -5,7 +5,7 @@ import { getSupabase } from '../lib/supabase'
 /**
  * Tiempo real del panel: un solo canal de Supabase Realtime (postgres_changes) compartido por todas
  * las pantallas. Cuando cambia una tabla, cada pantalla que la escucha vuelve a consultar en silencio.
- * Respaldo: refresco cada 20 s mientras la pestaña está visible, al volver a la pestaña y al recuperar
+ * Respaldo: refresco cada 20 s mientras el canal no está en vivo y la pestaña está visible, al volver a la pestaña y al recuperar
  * la conexión. Realtime aplica la RLS: cada persona solo recibe cambios de filas que puede leer.
  */
 
@@ -95,7 +95,8 @@ function conectar(tablas: Tabla[]): () => void {
   }
 
   const respaldo = window.setInterval(() => {
-    if (document.visibilityState === 'visible') notificarCambio()
+    // Con el canal en vivo los cambios ya llegan solos: el respaldo solo consulta si no hay conexión
+    if (estado !== 'en_vivo' && document.visibilityState === 'visible') notificarCambio()
   }, RESPALDO_MS)
   const alVolver = () => {
     if (document.visibilityState === 'visible') notificarCambio()

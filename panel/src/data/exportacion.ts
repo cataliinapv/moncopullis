@@ -254,7 +254,7 @@ async function exportarTratamientos(f: FiltrosExportacion, refs: Referencias): P
     const [aplicadas, creadas] = await Promise.all([leerDosis(f, false), leerDosis(f, true)])
     const vistas = new Map<number, RegistroDosis>()
     for (const x of [...aplicadas, ...creadas]) vistas.set(x.id, x)
-    dosis = [...vistas.values()]
+    dosis = [...vistas.values()].sort((a, b) => a.id - b.id)
   }
   const { filas, truncado } = recortar(dosis)
   refs.lotes = await mapaLotes([...new Set(filas.map((x) => x.lote_id).filter((x): x is number => x !== null))])

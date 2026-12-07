@@ -46,7 +46,7 @@ textos cortos, claros, sin jerga técnica, sin flechas decorativas, sin "relleno
    y cualquier pendiente o riesgo. No inventes resultados: si algo no se pudo probar, dilo.
 
 ## Estado al 07-12-2026 (para continuar en otra sesión)
-- Hecho y aplicado en Supabase: migraciones 0018 (bot dosis), 0019 (tiempo real), 0020 (exportación/nombres).
+- Hecho y aplicado en Supabase: migraciones 0018 (bot dosis), 0019 (tiempo real), 0020 (exportación/nombres), 0021 (bot: "Sin DIIO" y sin botones de registrar para el AUDITOR).
 - Hecho en código (sin publicar): bot nuevo (botones Registrar dosis / Registrar tratamiento), panel (Dosis por aplicar, tiempo real, logo nuevo), app Android (logo + Inter).
 - Hilo C (Exportar Excel sin JSON/ids/true-false + filtro por usuario en Historial) pudo quedar a medias: revisar panel/src/pages/Exportar.tsx, lib/exportar.ts, lib/xlsx.ts, pages/Auditoria.tsx.
 - Pendiente: en panel/ correr npx tsc --noEmit, npx eslint ., npx vitest run, npm run build; publicar panel (cd panel && npm run build && npx wrangler deploy) y bot (cd bot && npx wrangler deploy); revisión de código final.

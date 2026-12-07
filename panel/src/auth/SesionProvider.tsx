@@ -14,6 +14,9 @@ interface Sesion {
   recargarPerfil: () => void
 }
 
+/** Máximo que se espera a Supabase al abrir el panel antes de mostrar el inicio de sesión. */
+export const ESPERA_SESION_MS = 6000
+
 const Contexto = createContext<Sesion | null>(null)
 
 export function useSesion(): Sesion {
@@ -33,13 +36,21 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     if (faltanVariables) return
     const sb = getSupabase()
     let vigente = true
+    // Si Supabase no responde (sin señal o red lenta), getSession puede tardar minutos reintentando.
+    // A los ESPERA_SESION_MS se deja de esperar: se muestra el inicio de sesión y, si la sesión llega
+    // después, onAuthStateChange la entrega igual.
+    const corte = window.setTimeout(() => {
+      if (vigente) setCargando(false)
+    }, ESPERA_SESION_MS)
     sb.auth.getSession().then(
       ({ data }) => {
+        window.clearTimeout(corte)
         if (!vigente) return
         setUsuario(data.session?.user ?? null)
         setCargando(false)
       },
       () => {
+        window.clearTimeout(corte)
         if (vigente) setCargando(false)
       },
     )
@@ -55,6 +66,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     })
     return () => {
       vigente = false
+      window.clearTimeout(corte)
       sub.subscription.unsubscribe()
     }
   }, [])

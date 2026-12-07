@@ -18,7 +18,8 @@ export interface Dependencias {
   ahora?: () => Date;
 }
 
-interface Mensaje { message_id: number; chat: { id: number }; from?: { id: number }; text?: string }
+// chat.type: 'private', 'group', 'supergroup' o 'channel'. El bot solo atiende chats privados.
+interface Mensaje { message_id: number; chat: { id: number; type?: string }; from?: { id: number }; text?: string }
 export interface Update {
   update_id: number;
   message?: Mensaje;
@@ -110,15 +111,42 @@ interface Animal {
   pendientes?: Omit<Pendiente, 'diio'>[];
 }
 
-function textoResumen(r: Resumen): string {
+// Lote que alcanza para la dosis (fn_bot_lotes, 0023): el que vence primero viene arriba
+export interface LoteOpcion { id: number; numero: string; vence: string; stock: number }
+export const PEDIR_LOTE = 'Toca el lote del frasco que usaste para guardar:';
+
+// "2030-01-31" → "31/01/2030" (fecha sin hora: no se convierte de zona horaria)
+const diaDe = (iso: string): string => iso.slice(0, 10).split('-').reverse().join('/');
+
+async function lotesDe(d: Dependencias, tg: number, args: { p_dosis: number } | { p_mensaje: number }): Promise<LoteOpcion[]> {
+  const r = await d.rpc('fn_bot_lotes', { p_tg: tg, ...args });
+  return Array.isArray(r) ? (r as LoteOpcion[]) : [];
+}
+
+// Un botón por lote: tocarlo guarda con ese lote. Con un solo lote no se pregunta (Confirmar de siempre).
+function botonesLote(lotes: LoteOpcion[], datos: (l: LoteOpcion) => string, cancelar: Botones): Botones[][] {
+  return [...lotes.map((l) => [{ texto: `Lote ${l.numero}, vence ${diaDe(l.vence)}`, datos: datos(l) }]), [cancelar]];
+}
+
+function textoResumen(r: Resumen, elegirLote = false): string {
   return [
     'Revisa antes de guardar:',
     `Animal: ${r.diio} (${r.categoria})`,
     `Medicamento: ${r.medicamento}`,
     `Cantidad: ${r.cantidad} ${r.unidad}`,
-    `Lote: ${r.lote} (vence ${r.vence})`,
+    ...(elegirLote ? [] : [`Lote: ${r.lote} (vence ${r.vence})`]),
     r.resguardo_dias > 0 ? `Resguardo de leche: ${r.resguardo_dias} días` : 'Sin resguardo de leche',
+    ...(elegirLote ? ['', PEDIR_LOTE] : []),
   ].join('\n');
+}
+
+// Resumen del registro con Confirmar, o con un botón por lote si hay más de uno vigente
+async function resumenRegistro(r: Resumen, tg: number, d: Dependencias): Promise<{ texto: string; inline: Botones[][] }> {
+  const lotes = await lotesDe(d, tg, { p_mensaje: r.mensaje_id });
+  if (lotes.length > 1) {
+    return { texto: textoResumen(r, true), inline: botonesLote(lotes, (l) => `c:${r.mensaje_id}:${l.id}`, { texto: 'Cancelar', datos: `x:${r.mensaje_id}` }) };
+  }
+  return { texto: textoResumen(r), inline: botonesConfirmar(r.mensaje_id) };
 }
 // Panel de opciones con botones grandes: lo que ve quien escribe algo que el bot no entiende
 const OPCIONES: Botones[][] = [
@@ -168,15 +196,16 @@ async function buscarPendiente(tg: number, id: number, diio: string | undefined,
   return q ? { ...q, diio: a.diio, categoria: a.categoria } : null;
 }
 
-function textoDosis(p: Pendiente, ahora: Date): string {
+function textoDosis(p: Pendiente, ahora: Date, elegirLote = false): string {
   return [
     'Revisa antes de guardar:',
     `Animal: ${p.diio}${p.categoria ? ` (${p.categoria})` : ''}`,
     `Medicamento: ${p.medicamento}`,
     `Cantidad: ${p.cantidad} ${p.unidad}`,
     `Programada: ${cuando(p.fecha_programada, p.atrasada, ahora)}`,
-    ...(p.lote === undefined ? [] : [p.lote ? `Lote: ${p.lote}` : 'Ojo: no hay un lote vigente con stock suficiente.']),
+    ...(elegirLote || p.lote === undefined ? [] : [p.lote ? `Lote: ${p.lote}` : 'Ojo: no hay un lote vigente con stock suficiente.']),
     ...(p.resguardo_dias === undefined ? [] : [p.resguardo_dias > 0 ? `Resguardo de leche: ${p.resguardo_dias} días` : 'Sin resguardo de leche']),
+    ...(elegirLote ? ['', PEDIR_LOTE] : []),
   ].join('\n');
 }
 
@@ -302,7 +331,8 @@ async function registrarTexto(chat: number, tg: number, updateId: number, texto:
       p_tg: tg, p_chat: chat, p_update: updateId, p_texto: texto,
       p_diio: i.diio, p_medicamento: i.medicamento, p_cantidad: i.cantidad,
     })) as Resumen;
-    return d.enviar(chat, textoResumen(r), { inline: botonesConfirmar(r.mensaje_id) });
+    const { texto: resumen, inline } = await resumenRegistro(r, tg, d);
+    return d.enviar(chat, resumen, { inline });
   } catch (e) {
     if (!(e instanceof ErrorUsuario)) throw e;
     return mostrarOpciones(chat, d, `${e.message}
@@ -345,19 +375,28 @@ async function boton(q: NonNullable<Update['callback_query']>, updateId: number,
     await d.responderBoton(q.id);
     return d.editar(chat, msg, 'Cancelado. No se guardó nada.', OPCIONES);
   }
-  // Dosis por aplicar: p:<dosis>[:<diio>] muestra el resumen; pc:<dosis> la aplica
+  // Dosis por aplicar: p:<dosis>[:<diio>] muestra el resumen; pc:<dosis>[:<lote>] la aplica (con el lote elegido)
   if (tipo === 'p' && esId(partes[0]) && (partes[1] === undefined || esDiio(partes[1]))) {
     const ahora = ahoraDe(d);
     const p = await buscarPendiente(tg, Number(partes[0]), partes[1], d);
+    if (!p) {
+      await d.responderBoton(q.id);
+      return d.editar(chat, msg, 'Esa dosis ya no está pendiente.', [[{ texto: 'Ver dosis por aplicar', datos: 'd' }]]);
+    }
+    const lotes = await lotesDe(d, tg, { p_dosis: p.dosis_id });
     await d.responderBoton(q.id);
-    if (!p) return d.editar(chat, msg, 'Esa dosis ya no está pendiente.', [[{ texto: 'Ver dosis por aplicar', datos: 'd' }]]);
+    if (lotes.length > 1) {
+      return d.editar(chat, msg, textoDosis(p, ahora, true), botonesLote(lotes, (l) => `pc:${p.dosis_id}:${l.id}`, { texto: 'Cancelar', datos: 'px' }));
+    }
     return d.editar(chat, msg, textoDosis(p, ahora),
       [[{ texto: 'Confirmar', datos: `pc:${p.dosis_id}` }, { texto: 'Cancelar', datos: 'px' }]]);
   }
-  if (tipo === 'pc' && esId(partes[0])) {
+  if (tipo === 'pc' && esId(partes[0]) && (partes[1] === undefined || esId(partes[1]))) {
     let r: Aplicacion;
     try {
-      r = (await d.rpc('fn_bot_aplicar_dosis', { p_tg: tg, p_dosis: Number(partes[0]) })) as Aplicacion;
+      r = (await d.rpc('fn_bot_aplicar_dosis', {
+        p_tg: tg, p_dosis: Number(partes[0]), ...(partes[1] === undefined ? {} : { p_lote: Number(partes[1]) }),
+      })) as Aplicacion;
     } catch (e) {
       if (!(e instanceof ErrorUsuario)) throw e;
       await d.responderBoton(q.id);
@@ -390,11 +429,15 @@ async function boton(q: NonNullable<Update['callback_query']>, updateId: number,
       p_tg: tg, p_chat: chat, p_update: updateId, p_texto: 'Registro con botones',
       p_diio: partes[0], p_medicamento_id: Number(partes[1]), p_cantidad: Number(partes[2]),
     })) as Resumen;
+    const { texto: resumen, inline } = await resumenRegistro(r, tg, d);
     await d.responderBoton(q.id);
-    return d.editar(chat, msg, textoResumen(r), botonesConfirmar(r.mensaje_id));
+    return d.editar(chat, msg, resumen, inline);
   }
-  if ((tipo === 'c' || tipo === 'x') && esId(partes[0])) {
-    const r = (await d.rpc('fn_bot_confirmar', { p_tg: tg, p_mensaje: Number(partes[0]), p_confirmar: tipo === 'c' })) as {
+  // c:<mensaje>[:<lote>] guarda (con el lote elegido); x:<mensaje> cancela
+  if ((tipo === 'c' || tipo === 'x') && esId(partes[0]) && (partes[1] === undefined || (tipo === 'c' && esId(partes[1])))) {
+    const r = (await d.rpc('fn_bot_confirmar', {
+      p_tg: tg, p_mensaje: Number(partes[0]), p_confirmar: tipo === 'c', ...(partes[1] === undefined ? {} : { p_lote: Number(partes[1]) }),
+    })) as {
       estado: string; error?: string; lote?: string; resguardo_hasta?: string | null;
     };
     await d.responderBoton(q.id, r.estado === 'CONFIRMADO' ? 'Guardado' : undefined);
@@ -409,8 +452,18 @@ async function boton(q: NonNullable<Update['callback_query']>, updateId: number,
   return d.responderBoton(q.id);
 }
 
+export const SOLO_PRIVADO = 'Por seguridad solo respondo en chat privado. Toca mi nombre y luego «Enviar mensaje».';
+
 export async function procesarUpdate(u: Update, d: Dependencias): Promise<void> {
   const chat = u.message?.chat.id ?? u.callback_query?.message?.chat.id;
+  // En grupos y canales no se muestra nada: los datos sanitarios y el código de vinculación quedarían a la vista de todos.
+  // Solo se contesta un comando (/algo) para explicar; el resto se ignora en silencio para no llenar el grupo.
+  const tipoChat = u.message?.chat.type ?? u.callback_query?.message?.chat.type;
+  if (tipoChat !== undefined && tipoChat !== 'private') {
+    if (u.callback_query) return d.responderBoton(u.callback_query.id, SOLO_PRIVADO).catch(() => undefined);
+    if (chat !== undefined && u.message?.text?.trim().startsWith('/')) return d.enviar(chat, SOLO_PRIVADO).catch(() => undefined);
+    return;
+  }
   try {
     if (u.callback_query) return await boton(u.callback_query, u.update_id, d);
     const msg = u.message;

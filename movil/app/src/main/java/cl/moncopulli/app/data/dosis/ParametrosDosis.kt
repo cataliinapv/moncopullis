@@ -9,11 +9,12 @@ import kotlinx.serialization.json.put
 internal fun fechaAplicacionParaCola(fecha: OffsetDateTime?, ahora: OffsetDateTime): OffsetDateTime =
     fecha ?: ahora
 
-/** Parámetros de fn_app_aplicar_dosis. Sin fecha, el servidor usa su hora actual. */
-internal fun parametrosAplicarDosis(dosisId: Long, fecha: OffsetDateTime?): JsonObject = buildJsonObject {
+/** Parámetros de fn_app_aplicar_dosis. Sin fecha, el servidor usa su hora actual; sin lote, el que vence primero. */
+internal fun parametrosAplicarDosis(dosisId: Long, fecha: OffsetDateTime?, loteId: Long? = null): JsonObject = buildJsonObject {
     put("p_dosis_id", dosisId)
     // ISO 8601 con desfase: Postgres lo lee como timestamptz.
     fecha?.let { put("p_fecha_aplicada", it.toString()) }
+    loteId?.let { put("p_lote_id", it) } // 0023: lote del frasco usado
 }
 
 /** Parámetros de fn_app_registrar_aplicacion; los opcionales vacíos se omiten. */
@@ -26,4 +27,5 @@ internal fun parametrosRegistrarAplicacion(registro: NuevoRegistro): JsonObject 
     registro.fecha?.let { put("p_fecha_aplicada", it.toString()) }
     registro.motivo?.trim()?.takeIf { it.isNotEmpty() }?.let { put("p_motivo", it) }
     registro.observaciones?.trim()?.takeIf { it.isNotEmpty() }?.let { put("p_observaciones", it) }
+    registro.loteId?.let { put("p_lote_id", it) } // 0023
 }

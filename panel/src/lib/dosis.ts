@@ -21,3 +21,19 @@ export function localAISO(valor: string): string | null {
   const d = new Date(valor)
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
+
+/** Días hacia atrás que se aceptan sin motivo (igual que fn_aplicar_dosis, migración 0023). */
+export const DIAS_ATRAS_MAX = 7
+
+export type RevisionFecha = 'futura' | 'hoy' | 'otro_dia' | 'antigua'
+
+/**
+ * Cómo es la fecha de aplicación respecto de ahora: 'otro_dia' pide confirmar (el resguardo de leche
+ * se cuenta desde esa fecha) y 'antigua' (más de 7 días) solo la puede registrar un ADMIN con motivo.
+ */
+export function revisarFechaAplicacion(fecha: Date, ahora: Date): RevisionFecha {
+  const t = fecha.getTime()
+  if (t > ahora.getTime() + 5 * 60_000) return 'futura'
+  if (t < ahora.getTime() - DIAS_ATRAS_MAX * 24 * MS_HORA) return 'antigua'
+  return aValorLocal(fecha).slice(0, 10) === aValorLocal(ahora).slice(0, 10) ? 'hoy' : 'otro_dia'
+}

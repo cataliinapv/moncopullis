@@ -95,9 +95,9 @@ test('el botón Registrar dosis del panel de opciones abre las pendientes', asyn
 });
 
 test('tocar una dosis muestra el resumen y pide Confirmar o Cancelar, sin guardar', async () => {
-  const { d, editados, llamadas } = falsas(async () => PENDIENTES);
+  const { d, editados, llamadas } = falsas(async (fn) => (fn === 'fn_bot_lotes' ? [] : PENDIENTES));
   await procesarUpdate(toque('p:41'), d);
-  assert.deepEqual(llamadas.map((l) => l.fn), ['fn_bot_dosis_pendientes']);
+  assert.deepEqual(llamadas.map((l) => l.fn), ['fn_bot_dosis_pendientes', 'fn_bot_lotes']);
   const { texto, inline } = editados[0];
   assert.match(texto, /Revisa antes de guardar/);
   assert.match(texto, /Animal: 123456789 \(VACA\)/);
@@ -228,7 +228,7 @@ test('Consultar animal con botones y la respuesta antigua de la base (sin tratam
 test('aplicar desde la consulta del animal busca la dosis también entre las del animal', async () => {
   const { d, editados, llamadas } = falsas(async (fn) => (fn === 'fn_bot_dosis_pendientes' ? PENDIENTES : ANIMAL));
   await procesarUpdate(toque('p:77:123456789'), d);
-  assert.deepEqual(llamadas.map((l) => l.fn), ['fn_bot_dosis_pendientes', 'fn_bot_animal']);
+  assert.deepEqual(llamadas.map((l) => l.fn), ['fn_bot_dosis_pendientes', 'fn_bot_animal', 'fn_bot_lotes']);
   assert.match(editados[0].texto, /Animal: 123456789 \(VACA\)[\s\S]*Programada: Mañana 08:00/);
   assert.deepEqual(datosDe(editados[0].inline), ['pc:77', 'px']);
 });

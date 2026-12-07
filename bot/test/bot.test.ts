@@ -55,12 +55,13 @@ test('un texto libre prepara el registro y ofrece Confirmar y Cancelar', async (
   const funciones: string[] = [];
   const { d, enviados } = falsas(async (fn, args) => {
     funciones.push(fn);
+    if (fn === 'fn_bot_lotes') return [];
     llamada = { fn, ...args };
     return { mensaje_id: 7, diio: '123456789', categoria: 'VACA', medicamento: 'OXI', cantidad: 5, unidad: 'ML',
              lote: 'L1', vence: '2030-01-31', resguardo_dias: 3 };
   });
   await procesarUpdate(mensaje('5 ml de oxi a la 123456789', 44), d);
-  assert.deepEqual(funciones, ['fn_bot_verificar', 'fn_bot_preparar']);
+  assert.deepEqual(funciones, ['fn_bot_verificar', 'fn_bot_preparar', 'fn_bot_lotes']);
   assert.equal(llamada.p_update, 44);
   assert.equal(llamada.p_diio, '123456789');
   assert.match(enviados[0].texto, /Resguardo de leche: 3 días/);

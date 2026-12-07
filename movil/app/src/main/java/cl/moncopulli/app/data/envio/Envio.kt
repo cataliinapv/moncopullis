@@ -24,12 +24,13 @@ data class Envio(
 /**
  * Rechazos que reenviar nunca puede arreglar (OBS-02): la dosis ya la aplicó otro usuario, o el uuid
  * pertenece a un registro de otro usuario. Las RPC no devuelven un código propio para estos casos,
- * así que se reconocen por el texto de fn_error en 0014/0015 (fn_app_aplicar_dosis y
- * fn_app_registrar_aplicacion). LIMITACIÓN: si una migración cambia esos textos, hay que cambiarlos aquí.
+ * así que se reconocen por el texto de fn_error en 0014/0015/0023 (fn_app_aplicar_dosis,
+ * fn_app_registrar_aplicacion y fn_aplicar_dosis). LIMITACIÓN: si una migración cambia esos textos, hay que cambiarlos aquí.
  */
 private val RECHAZOS_DEFINITIVOS = listOf(
     "ya fue aplicada por otro usuario",
     "pertenece a otro usuario",
+    "tiene más de 7 días", // 0023: solo un administrador puede registrarla, desde el panel
 )
 
 /** true = en Actividad solo se ofrece "Descartar". */

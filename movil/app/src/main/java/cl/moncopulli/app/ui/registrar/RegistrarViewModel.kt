@@ -9,10 +9,17 @@ import cl.moncopulli.app.data.ZONA_CHILE
 import cl.moncopulli.app.data.animal.AnimalRepository
 import cl.moncopulli.app.data.animal.AnimalResumen
 import cl.moncopulli.app.data.dosis.DosisAplicada
+import cl.moncopulli.app.data.dosis.MSG_CONFIRMAR_FECHA
+import cl.moncopulli.app.data.dosis.MSG_FECHA_ANTIGUA
+import cl.moncopulli.app.data.dosis.RevisionFecha
+import cl.moncopulli.app.data.dosis.loteParaEnviar
+import cl.moncopulli.app.data.dosis.lotesQueAlcanzan
+import cl.moncopulli.app.data.dosis.revisarFecha
 import cl.moncopulli.app.data.dosis.NuevoRegistro
 import cl.moncopulli.app.data.envio.EnviosRepository
 import cl.moncopulli.app.data.envio.ResultadoEnvio
 import cl.moncopulli.app.data.inventario.InventarioRepository
+import cl.moncopulli.app.data.inventario.LoteStock
 import cl.moncopulli.app.data.inventario.MedicamentoStock
 import cl.moncopulli.app.ui.comun.cantidadConUnidad
 import cl.moncopulli.app.ui.comun.esErrorReintentable
@@ -57,6 +64,8 @@ data class RegistrarUi(
     val cantidad: String = "",
     val indicadoPor: String = "",
     val fecha: OffsetDateTime? = null,   // null = ahora
+    val fechaConfirmada: Boolean = false, // casilla "Sí, se aplicó el …" cuando la fecha no es de hoy (0023)
+    val loteId: Long? = null,            // lote elegido; null = el que vence primero
     val motivo: String = "",
     val observaciones: String = "",
     // Envío
@@ -67,6 +76,15 @@ data class RegistrarUi(
 ) {
     val medicamento: MedicamentoStock? get() = medicamentos.firstOrNull { it.id == medicamentoId }
     val animal: AnimalResumen? get() = animales[diio]
+
+    /** Lotes que alcanzan para la cantidad escrita (el que vence primero arriba). Con 2 o más se pregunta cuál se usó. */
+    val lotes: List<LoteStock>
+        get() = lotesQueAlcanzan(
+            medicamento,
+            cantidad.replace(',', '.').toDoubleOrNull(),
+            fecha?.atZoneSameInstant(ZONA_CHILE)?.toLocalDate() ?: hoy,
+            hoy,
+        )
 }
 
 @HiltViewModel
@@ -112,6 +130,8 @@ class RegistrarViewModel @Inject constructor(
         cantidad = estado.get<String>(K_CANTIDAD) ?: "",
         indicadoPor = estado.get<String>(K_INDICADO_POR) ?: "",
         fecha = estado.get<String>(K_FECHA)?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() },
+        fechaConfirmada = estado.get<Boolean>(K_FECHA_OK) ?: false,
+        loteId = estado.get<Long>(K_LOTE),
         motivo = estado.get<String>(K_MOTIVO) ?: "",
         observaciones = estado.get<String>(K_OBSERVACIONES) ?: "",
     )
@@ -122,6 +142,8 @@ class RegistrarViewModel @Inject constructor(
         estado[K_CANTIDAD] = u.cantidad
         estado[K_INDICADO_POR] = u.indicadoPor
         estado[K_FECHA] = u.fecha?.toString()   // como texto: el Bundle no necesita saber de OffsetDateTime
+        estado[K_FECHA_OK] = u.fechaConfirmada
+        estado[K_LOTE] = u.loteId
         estado[K_MOTIVO] = u.motivo
         estado[K_OBSERVACIONES] = u.observaciones
     }
@@ -159,10 +181,12 @@ class RegistrarViewModel @Inject constructor(
     // --- Campos (cada cambio borra el error mostrado) ---
 
     fun cambiarDiio(t: String) = editar { it.copy(diio = t.filter(Char::isDigit).take(9)) }
-    fun elegirMedicamento(id: Long) = editar { it.copy(medicamentoId = id) }
+    fun elegirMedicamento(id: Long) = editar { it.copy(medicamentoId = id, loteId = null) }
+    fun elegirLote(id: Long) = editar { it.copy(loteId = id) }
+    fun confirmarFecha(ok: Boolean) = editar { it.copy(fechaConfirmada = ok) }
     fun cambiarCantidad(t: String) = editar { it.copy(cantidad = t.filter { c -> c.isDigit() || c == ',' || c == '.' }.take(12)) }
     fun cambiarIndicadoPor(t: String) = editar { it.copy(indicadoPor = t.take(MAX_INDICADO_POR)) }
-    fun cambiarFecha(f: OffsetDateTime?) = editar { it.copy(fecha = f) }
+    fun cambiarFecha(f: OffsetDateTime?) = editar { it.copy(fecha = f, fechaConfirmada = false) }
     fun cambiarMotivo(t: String) = editar { it.copy(motivo = t.take(MAX_MOTIVO)) }
     fun cambiarObservaciones(t: String) = editar { it.copy(observaciones = t.take(MAX_OBSERVACIONES)) }
 
@@ -194,6 +218,7 @@ class RegistrarViewModel @Inject constructor(
             fecha = u.fecha,
             motivo = u.motivo,
             observaciones = u.observaciones,
+            loteId = loteParaEnviar(u.lotes, u.loteId),
         )
         _ui.update { it.copy(enviando = true, error = null, errorReintentable = false) }
         viewModelScope.launch {
@@ -207,12 +232,12 @@ class RegistrarViewModel @Inject constructor(
                     ResultadoEnvio.EnCola ->
                         "Sin conexión: el registro de ${nuevo.diio} quedó guardado en el teléfono y se enviará solo."
                 }
-                // Se conservan medicamento y "indicado por": lo habitual es tratar varios animales igual.
+                // Se conservan medicamento, lote e "indicado por": lo habitual es tratar varios animales igual.
                 _ui.update {
                     it.copy(
                         enviando = false,
                         aviso = aviso,
-                        diio = "", cantidad = "", fecha = null, motivo = "", observaciones = "",
+                        diio = "", cantidad = "", fecha = null, fechaConfirmada = false, motivo = "", observaciones = "",
                     )
                 }
                 // En cola no cambió nada en el servidor todavía: el worker avisará al enviarlo.
@@ -235,9 +260,12 @@ class RegistrarViewModel @Inject constructor(
         cantidad == null || cantidad.signum() <= 0 -> "La cantidad debe ser mayor que 0."
         cantidad.stripTrailingZeros().scale() > 2 -> "Usa como máximo 2 decimales en la cantidad."
         u.indicadoPor.isBlank() -> "Indica quién prescribe el tratamiento."
-        u.fecha != null && u.fecha.isAfter(OffsetDateTime.now().plusMinutes(5)) ->
-            "La fecha de aplicación no puede ser futura."
-        else -> null
+        else -> when (revisarFecha(u.fecha, OffsetDateTime.now(ZONA_CHILE))) {
+            RevisionFecha.FUTURA -> "La fecha de aplicación no puede ser futura."
+            RevisionFecha.ANTIGUA -> MSG_FECHA_ANTIGUA
+            RevisionFecha.OTRO_DIA -> if (u.fechaConfirmada) null else MSG_CONFIRMAR_FECHA
+            RevisionFecha.HOY -> null
+        }
     }
 
     private fun textoRegistrado(diio: String, r: DosisAplicada): String {
@@ -257,5 +285,7 @@ class RegistrarViewModel @Inject constructor(
         const val K_MOTIVO = "registrar_motivo"
         const val K_OBSERVACIONES = "registrar_observaciones"
         const val K_UUID = "registrar_uuid"
+        const val K_FECHA_OK = "registrar_fecha_confirmada"
+        const val K_LOTE = "registrar_lote"
     }
 }

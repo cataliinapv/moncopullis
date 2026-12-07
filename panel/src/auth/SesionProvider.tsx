@@ -44,7 +44,15 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       },
     )
     // Dentro del callback solo se actualiza estado: llamar a Supabase aquí puede bloquear.
-    const { data: sub } = sb.auth.onAuthStateChange((_evento, s) => setUsuario(s?.user ?? null))
+    // Por eso el último acceso (0023) se anota fuera, con setTimeout; si falla no importa.
+    const { data: sub } = sb.auth.onAuthStateChange((evento, s) => {
+      setUsuario(s?.user ?? null)
+      if (evento === 'SIGNED_IN') {
+        setTimeout(() => {
+          sb.rpc('fn_registrar_acceso').then(() => undefined, () => undefined)
+        }, 0)
+      }
+    })
     return () => {
       vigente = false
       sub.subscription.unsubscribe()

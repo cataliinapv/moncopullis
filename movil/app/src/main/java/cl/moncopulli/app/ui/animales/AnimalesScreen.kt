@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.moncopulli.app.data.animal.AnimalResumen
+import cl.moncopulli.app.data.lector.formatoChip
 import cl.moncopulli.app.ui.comun.AvisoLista
 import cl.moncopulli.app.ui.comun.etiquetaCategoria
 import cl.moncopulli.app.ui.comun.etiquetaEstadoProductivo
@@ -47,6 +48,7 @@ import cl.moncopulli.app.ui.theme.AdvertenciaFondo
 @Composable
 fun AnimalesScreen(
     modifier: Modifier = Modifier,
+    onFicha: (Long) -> Unit = {},
     viewModel: AnimalesViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -67,7 +69,7 @@ fun AnimalesScreen(
                     CampoBusqueda(
                         valor = ui.busqueda,
                         onCambio = viewModel::buscar,
-                        sugerencia = "Buscar por DIIO",
+                        sugerencia = "Buscar por DIIO o chip",
                         teclado = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +102,7 @@ fun AnimalesScreen(
                 else -> {
                     ui.error?.let { item { AvisoLista(it) } }
                     if (visibles.isEmpty()) item { AvisoLista("Ningún animal coincide con el filtro.") }
-                    items(visibles, key = { it.id }) { a -> TarjetaAnimal(a, ui.enResguardo(a)) }
+                    items(visibles, key = { it.id }) { a -> TarjetaAnimal(a, ui.enResguardo(a), onClick = { onFicha(a.id) }) }
                 }
             }
         }
@@ -108,13 +110,14 @@ fun AnimalesScreen(
 }
 
 @Composable
-internal fun TarjetaAnimal(a: AnimalResumen, enResguardo: Boolean) {
+internal fun TarjetaAnimal(a: AnimalResumen, enResguardo: Boolean, onClick: (() -> Unit)? = null) {
     val tipo = listOfNotNull(
         etiquetaCategoria(a.categoria),
         a.estadoProductivo?.let(::etiquetaEstadoProductivo),
     ).joinToString(" · ")
 
-    TarjetaMonco {
+    // Tocar la tarjeta abre la ficha completa (árbol familiar e historial) en el lector
+    TarjetaMonco(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconoCirculo(R.drawable.ic_animales, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondaryContainer)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -122,6 +125,7 @@ internal fun TarjetaAnimal(a: AnimalResumen, enResguardo: Boolean) {
                 Text(tipo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        a.chip?.let { Detalle("Chip ${formatoChip(it)}") }
         a.propietario?.let { Detalle("Propietario: $it") }
         a.fechaNacimiento?.let { Detalle("Nacimiento: ${fechaCorta(it)}") }
         a.observaciones?.let { Detalle(it) }

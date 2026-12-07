@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import { useAviso } from '../components/Avisos'
-import { CampoTexto } from '../components/Campos'
 import { Vista } from '../components/Estado'
 import { Tabla, type Columna } from '../components/Tabla'
+import { ZonaArchivo } from '../components/ZonaArchivo'
 import { listarImportaciones, type Importacion } from '../data/consultas'
 import { ejecutar } from '../data/ejecutar'
 import { useConsulta } from '../data/useConsulta'
@@ -25,8 +25,7 @@ export function Importar() {
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
 
-  async function elegir(ev: ChangeEvent<HTMLInputElement>) {
-    const archivo = ev.target.files?.[0]
+  async function elegir(archivo: File | undefined) {
     setError('')
     setRevision(null)
     if (!archivo) return
@@ -62,16 +61,21 @@ export function Importar() {
 
   return (
     <>
-      <h1>Importar</h1>
-      <p className="muted">
-        Carga un archivo JSON con export_id y registros. Se revisa completo antes de importar y entra todo o nada.
-        Si el mismo archivo se importa dos veces, no se duplica.
-      </p>
+      <h1>Importar datos</h1>
+      <p className="muted">Sube un archivo para cargar muchos datos de una vez. Si algo está mal, no se guarda nada y te decimos qué arreglar.</p>
 
-      <div className="exportar-form">
-        <CampoTexto etiqueta="Archivo JSON" type="file" accept="application/json,.json" onChange={(e) => void elegir(e)}
-          ayuda="Entidades permitidas: animal, medicamento, lote, tratamiento y dosis. Hasta 5.000 registros." />
-      </div>
+      <ZonaArchivo
+        titulo="Arrastra el archivo aquí"
+        ayuda="o toca para elegirlo"
+        aceptar="application/json,.json"
+        elegido={nombre || undefined}
+        deshabilitado={trabajando}
+        alElegir={(f) => void elegir(f)}
+      />
+      <details className="importar-formato">
+        <summary>¿Qué archivo sirve?</summary>
+        <p>Un archivo .json del sistema anterior (máximo 5.000 datos). Si no lo tienes, pídeselo a quien lo administra.</p>
+      </details>
 
       {revision && (
         <section className="detalle" aria-labelledby="t-revision">
@@ -79,8 +83,8 @@ export function Importar() {
           {valido ? (
             <>
               <p>
-                Identificador: <strong>{revision.exportId}</strong>. {formatoNumero(revision.registros.length)} registros:{' '}
-                {Object.entries(revision.porEntidad).map(([e, n]) => `${n} ${e}`).join(', ')}.
+                Todo está bien. Se van a guardar {formatoNumero(revision.registros.length)} registros:{' '}
+                {Object.entries(revision.porEntidad).map(([e, n]) => `${n} ${e}`).join(', ')}. (Carga: <strong>{revision.exportId}</strong>)
               </p>
               <div className="form-acciones">
                 <button type="button" className="btn btn-primario" disabled={trabajando} onClick={() => void importar()}>
@@ -90,7 +94,7 @@ export function Importar() {
             </>
           ) : (
             <div role="alert" className="form-error">
-              <p>El archivo tiene {revision.errores.length} problema(s). Corrígelo y vuelve a cargarlo; no se importó nada.</p>
+              <p>El archivo tiene {revision.errores.length} {revision.errores.length === 1 ? 'problema' : 'problemas'}. No se guardó nada: corrígelo y vuelve a subirlo.</p>
               <ul>
                 {revision.errores.slice(0, MAX_ERRORES_VISIBLES).map((e) => <li key={e}>{e}</li>)}
               </ul>

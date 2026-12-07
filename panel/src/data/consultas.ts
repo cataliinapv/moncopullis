@@ -13,7 +13,7 @@ const COLS_TRAT =
 const COLS_MED =
   'id, nombre_comercial, principio_activo, tipo, via_administracion, unidad_base, contenido_envase, requiere_receta, resguardo_leche_dias, stock_actual, stock_minimo, activo'
 const COLS_ANIMAL =
-  'id, diio, categoria, estado_productivo, fecha_baja, motivo_baja, propietario_id, fecha_nacimiento, madre_id, origen_ingreso, observaciones'
+  'id, diio, categoria, estado_productivo, fecha_baja, motivo_baja, propietario_id, fecha_nacimiento, madre_id, origen_ingreso, observaciones, chip, sexo, padre_id, padre_externo'
 
 export async function obtenerPerfil(authUserId: string): Promise<PerfilUsuario | null> {
   const res = await getSupabase()

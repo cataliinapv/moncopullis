@@ -6,8 +6,9 @@ import {
 } from '../lib/exportar'
 import {
   CATEGORIAS, ESTADOS_DOSIS, ESTADOS_PRODUCTIVOS, etiqueta, MOTIVOS_AJUSTE, MOTIVOS_BAJA, ORIGENES, referenciaAlerta,
-  ROLES, TIPOS_ALERTA, TIPOS_MOVIMIENTO, cantidadConSigno,
+  ROLES, SEXOS, TIPOS_ALERTA, TIPOS_MOVIMIENTO, cantidadConSigno,
 } from '../lib/etiquetas'
+import { formatoChip } from '../lib/lectura'
 import { textoDiio } from '../lib/formato'
 import { getSupabase } from '../lib/supabase'
 import { estadoStock } from '../lib/vencimiento'
@@ -60,25 +61,25 @@ export interface Modulo {
 export const MODULOS: Modulo[] = [
   {
     clave: 'tratamientos', titulo: 'Tratamientos y dosis', soloAdmin: false,
-    detalle: 'Cada dosis con su animal, medicamento, estado y quién la aplicó.',
+    detalle: 'Cada dosis: animal, remedio y quién la puso.',
     filtroUsuario: 'Quien registró el tratamiento o aplicó la dosis', filtroFecha: 'Fecha del tratamiento',
   },
   {
     clave: 'inventario', titulo: 'Inventario', soloAdmin: false,
-    detalle: 'Medicamentos activos con su stock y cada lote con su vencimiento.',
+    detalle: 'Cuánto queda de cada remedio y cuándo vence.',
   },
   {
     clave: 'movimientos', titulo: 'Movimientos de stock', soloAdmin: false,
-    detalle: 'Entradas, salidas por dosis y ajustes de stock.',
+    detalle: 'Lo que entró y salió de bodega.',
     filtroUsuario: 'Quien registró el movimiento', filtroFecha: 'Fecha del movimiento',
   },
   {
     clave: 'animales', titulo: 'Animales', soloAdmin: false,
-    detalle: 'Todos los animales, activos y dados de baja.',
+    detalle: 'Todos los animales, con su chip, madre y padre.',
   },
   {
     clave: 'historial', titulo: 'Historial', soloAdmin: false,
-    detalle: 'Quién hizo cada cambio, cuándo y desde dónde.',
+    detalle: 'Quién cambió qué y cuándo.',
     filtroUsuario: 'Quien hizo el cambio', filtroFecha: 'Fecha del cambio',
   },
   {
@@ -384,11 +385,16 @@ export interface RegistroAnimal {
   motivo_baja: string | null
   origen_ingreso: string | null
   observaciones: string | null
+  /** 0024 (opcionales: un archivo de antes no los trae) */
+  chip?: string | null
+  sexo?: string | null
+  padre_id?: number | null
+  padre_externo?: string | null
 }
 
 export const COLUMNAS_ANIMALES: ColumnaXlsx[] = [
-  col('DIIO'), col('Categoría'), col('Estado productivo'), col('Propietario'), col('Nacimiento', 'fecha'),
-  col('Madre (DIIO)'), col('Origen'), col('Activo'), col('Fecha de baja', 'fecha'), col('Motivo de baja'), col('Observaciones'),
+  col('DIIO'), col('Chip'), col('Categoría'), col('Sexo'), col('Estado productivo'), col('Propietario'), col('Nacimiento', 'fecha'),
+  col('Madre (DIIO)'), col('Padre'), col('Origen'), col('Activo'), col('Fecha de baja', 'fecha'), col('Motivo de baja'), col('Observaciones'),
 ]
 
 const vacio = (mapa: Record<string, string>, c: string | null): string => (c ? etiqueta(mapa, c) : '')
@@ -396,11 +402,14 @@ const vacio = (mapa: Record<string, string>, c: string | null): string => (c ? e
 export function filasAnimales(animales: RegistroAnimal[], refs: Referencias): Celda[][] {
   return animales.map((a) => [
     textoDiio(a.diio),
+    a.chip ? formatoChip(a.chip) : '',
     vacio(CATEGORIAS, a.categoria),
+    vacio(SEXOS, a.sexo ?? null),
     vacio(ESTADOS_PRODUCTIVOS, a.estado_productivo),
     a.propietario_id !== null ? refs.propietarios.get(a.propietario_id) ?? '' : '',
     a.fecha_nacimiento,
     a.madre_id !== null ? refs.animales.get(a.madre_id) ?? '' : '',
+    a.padre_id ? refs.animales.get(a.padre_id) ?? '' : a.padre_externo ?? '',
     vacio(ORIGENES, a.origen_ingreso),
     siNo(a.fecha_baja === null),
     a.fecha_baja,
@@ -413,13 +422,13 @@ async function exportarAnimales(refs: Referencias): Promise<TablaExportada> {
   const animales = await leerPaginas<RegistroAnimal>((d, h) =>
     getSupabase()
       .from('animal')
-      .select('id, diio, categoria, estado_productivo, propietario_id, fecha_nacimiento, madre_id, fecha_baja, motivo_baja, origen_ingreso, observaciones')
+      .select('id, diio, categoria, estado_productivo, propietario_id, fecha_nacimiento, madre_id, fecha_baja, motivo_baja, origen_ingreso, observaciones, chip, sexo, padre_id, padre_externo')
       .order('diio', { nullsFirst: false })
       .order('id')
       .range(d, h))
   const { filas, truncado } = recortar(animales)
   refs.animales = new Map(animales.map((a) => [a.id, textoDiio(a.diio)]))
-  const faltan = [...new Set(filas.map((a) => a.madre_id).filter((x): x is number => x !== null && !refs.animales.has(x)))]
+  const faltan = [...new Set(filas.flatMap((a) => [a.madre_id, a.padre_id ?? null]).filter((x): x is number => x !== null && !refs.animales.has(x)))]
   if (faltan.length > 0) for (const [k, v] of await mapaAnimales(faltan)) refs.animales.set(k, v)
   refs.propietarios = await mapaPropietarios()
   return { columnas: COLUMNAS_ANIMALES, filas: filasAnimales(filas, refs), truncado }

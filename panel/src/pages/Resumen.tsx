@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { ICONO_VACA, IconoVaca } from '../components/IconoVaca'
 import { Link } from 'react-router-dom'
 import { ErrorCarga, Esqueleto, Insignia, Vista } from '../components/Estado'
 import { BarraStock } from '../components/Filtros'
@@ -27,13 +28,14 @@ const IC = {
   stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   vence: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   alerta: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
-  animal: 'M5 9a7 6 0 0 0 14 0M7 9V6l-3-2M17 9V6l3-2M8 15a4 3 0 0 0 8 0M10 12h.01M14 12h.01',
+  animal: ICONO_VACA,
   trat: 'M17 3l4 4M19 5l-9 9M14 6l4 4M6 14l4 4M3 21l4-4M7 13l4 4',
   dosis: 'M8 12.5l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
 }
 
 
 function Trazo({ d }: { d: string }) {
+  if (d === ICONO_VACA) return <IconoVaca tam={22} />
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
       <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

@@ -34,6 +34,11 @@ export interface Animal {
   madre_id: number | null
   origen_ingreso: string | null
   observaciones: string | null
+  /** 0024: chip electrónico (15 dígitos), sexo y padre. */
+  chip: string | null
+  sexo: string | null
+  padre_id: number | null
+  padre_externo: string | null
 }
 
 export interface Tratamiento {

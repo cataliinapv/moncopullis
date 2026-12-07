@@ -102,10 +102,10 @@ export function Exportar() {
   return (
     <>
       <h1>Exportar a Excel</h1>
-      <p className="muted">Elige qué quieres descargar. El archivo se abre con Excel y cada descarga queda registrada.</p>
+      <p className="muted">Elige qué datos quieres y toca <strong>Descargar Excel</strong>.</p>
       <form className="exportar-form" onSubmit={(ev) => void exportar(ev)} noValidate>
         <CampoSelect
-          etiqueta="Qué descargar"
+          etiqueta="¿Qué datos quieres?"
           value={clave}
           ayuda={modulo?.detalle}
           onChange={(e) => {
@@ -114,14 +114,14 @@ export function Exportar() {
             setError('')
           }}
         >
-          <option value="">Elige una opción</option>
+          <option value="">Elige qué descargar</option>
           {modulos.map((m) => (
             <option key={m.clave} value={m.clave}>{m.titulo}</option>
           ))}
         </CampoSelect>
         {modulo?.filtroUsuario && (
           <CampoSelect
-            etiqueta="Persona (opcional)"
+            etiqueta="Solo de una persona (opcional)"
             value={usuarioId}
             ayuda={modulo.filtroUsuario}
             onChange={(e) => setUsuarioId(e.target.value)}
@@ -135,12 +135,12 @@ export function Exportar() {
         {modulo?.filtroFecha && (
           <div className="exportar-fechas">
             <div>
-              <CampoTexto etiqueta="Desde (opcional)" type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
+              <CampoTexto etiqueta="Desde el día (opcional)" type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
             </div>
             <div>
-              <CampoTexto etiqueta="Hasta (opcional)" type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
+              <CampoTexto etiqueta="Hasta el día (opcional)" type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
             </div>
-            <p className="campo-ayuda">{modulo.filtroFecha}.</p>
+            <p className="campo-ayuda">Déjalas vacías para traer todo.</p>
           </div>
         )}
         <div className="form-acciones">

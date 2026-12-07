@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Insignia, Vista } from '../components/Estado'
 import { Filtros } from '../components/Filtros'
 import { Tabla, type Columna } from '../components/Tabla'
@@ -146,6 +147,7 @@ export function Animales() {
                   <button type="button" className="btn btn-chico btn-peligro" onClick={() => setDlg('baja')}>Dar de baja</button>
                 </>
               )}
+              <Link className="btn btn-chico" to={`/lector?animal=${sel.id}`}>Ficha y árbol</Link>
               <button type="button" className="btn btn-chico" onClick={() => setSelId(null)}>Cerrar</button>
             </div>
           </div>

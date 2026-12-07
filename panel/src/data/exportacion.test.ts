@@ -115,6 +115,17 @@ describe('movimientos', () => {
 })
 
 describe('animales', () => {
+  it('chip, sexo y padre (0024)', () => {
+    const r = refs()
+    const filas = filasAnimales([
+      { id: 9, diio: '900000099', categoria: 'TERNERO', estado_productivo: null, propietario_id: null, fecha_nacimiento: null, madre_id: 7,
+        fecha_baja: null, motivo_baja: null, origen_ingreso: null, observaciones: null, chip: '982000123456789', sexo: 'MACHO',
+        padre_id: null, padre_externo: 'Pajuela Holstein 123' },
+    ], r)
+    expect(filas[0].slice(0, 4)).toEqual(['900000099', '982 000123456789', 'Ternero', 'Macho'])
+    expect(filas[0][8]).toBe('Pajuela Holstein 123')
+  })
+
   it('activo Sí/No, madre por DIIO, propietario por nombre, baja legible', () => {
     const r = refs()
     const filas = filasAnimales([
@@ -122,8 +133,8 @@ describe('animales', () => {
       { id: 8, diio: null, categoria: 'TERNERO', estado_productivo: null, propietario_id: 3, fecha_nacimiento: null, madre_id: 7, fecha_baja: '2026-11-15', motivo_baja: 'SACRIFICIO_SANITARIO', origen_ingreso: null, observaciones: null },
     ], r)
     expect(filas).toEqual([
-      ['900000077', 'Vaca', 'Lactancia', 'Agrícola Moncopulli', '2020-05-01', '', 'Compra', 'Sí', null, '', ''],
-      ['Sin DIIO', 'Ternero', '', 'Agrícola Moncopulli', null, '900000077', '', 'No', '2026-11-15', 'Sacrificio sanitario', ''],
+      ['900000077', '', 'Vaca', '', 'Lactancia', 'Agrícola Moncopulli', '2020-05-01', '', '', 'Compra', 'Sí', null, '', ''],
+      ['Sin DIIO', '', 'Ternero', '', '', 'Agrícola Moncopulli', null, '900000077', '', '', 'No', '2026-11-15', 'Sacrificio sanitario', ''],
     ])
     revisarLimpio(filas)
   })

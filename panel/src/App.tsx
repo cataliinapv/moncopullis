@@ -20,6 +20,7 @@ const Importar = lazy(() => import('./pages/Importar').then((m) => ({ default: m
 const Inventario = lazy(() => import('./pages/Inventario').then((m) => ({ default: m.Inventario })))
 const Maestros = lazy(() => import('./pages/Maestros').then((m) => ({ default: m.Maestros })))
 const Tratamientos = lazy(() => import('./pages/Tratamientos').then((m) => ({ default: m.Tratamientos })))
+const Lector = lazy(() => import('./pages/Lector').then((m) => ({ default: m.Lector })))
 
 /**
  * Con la sesión abierta, descarga el código de las demás pantallas cuando el teléfono está libre:
@@ -36,6 +37,7 @@ function precargarPantallas(): () => void {
     void import('./pages/Auditoria')
     void import('./pages/Exportar')
     void import('./pages/Importar')
+    void import('./pages/Lector')
   }
   if (typeof window.requestIdleCallback === 'function') {
     const id = window.requestIdleCallback(cargar, { timeout: 3000 })
@@ -91,6 +93,7 @@ export default function App() {
           <Route path="inventario" element={<Inventario />} />
           <Route path="animales" element={<Animales />} />
           <Route path="tratamientos" element={<Tratamientos />} />
+          <Route path="lector" element={<Lector />} />
           <Route path="dosis" element={<Protegida permitido={puedeOperar}><Dosis /></Protegida>} />
           <Route path="alertas" element={<Protegida permitido={puedeOperar}><Alertas /></Protegida>} />
           <Route path="maestros" element={<Protegida permitido={puedeOperar}><Maestros /></Protegida>} />

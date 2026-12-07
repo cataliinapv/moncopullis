@@ -5,6 +5,19 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Leer si hay red (chip de conexión y restricción de red de WorkManager). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Bastón lector por Bluetooth. Hasta Android 11: permisos antiguos (+ ubicación, que exige la búsqueda
+         de equipos de bajo consumo). Desde Android 12: conectar y buscar, sin usar la ubicación. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <!-- La app sirve igual en teléfonos sin Bluetooth (se escribe el número o se carga el archivo). -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application
         android:name=".MoncopulliApp"
         android:allowBackup="false"

@@ -10,7 +10,7 @@ const med = (id: number, nombre: string, actual: number, minimo: number): Medica
 })
 const animal = (id: number, diio: string, baja: string | null): Animal => ({
   id, diio, categoria: 'Vaca', estado_productivo: null, fecha_baja: baja, motivo_baja: null, propietario_id: null,
-  fecha_nacimiento: null, madre_id: null, origen_ingreso: null, observaciones: null,
+  fecha_nacimiento: null, madre_id: null, origen_ingreso: null, observaciones: null, chip: null, sexo: null, padre_id: null, padre_externo: null,
 })
 const trat = (id: number, diio: string, anulado: boolean): Tratamiento => ({
   id, animal_id: id, motivo: 'Mastitis', indicado_por: null, numero_receta: null, observaciones: null,

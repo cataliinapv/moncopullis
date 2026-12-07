@@ -32,6 +32,7 @@ export const TIPOS_AJUSTE: Mapa = {
 }
 
 export const CATEGORIAS: Mapa = { VACA: 'Vaca', VAQUILLA: 'Vaquilla', TERNERO: 'Ternero', TORO: 'Toro' }
+export const SEXOS: Mapa = { HEMBRA: 'Hembra', MACHO: 'Macho' }
 export const ESTADOS_PRODUCTIVOS: Mapa = { LACTANCIA: 'Lactancia', SECA: 'Seca' }
 export const ORIGENES: Mapa = {
   NACIDO_EN_PREDIO: 'Nacido en el predio',

@@ -1169,3 +1169,96 @@ html[data-modales] body { overflow: hidden; }
 }
 /* fin hilo C */
 .resultado-aplicacion .advertencia { justify-self: stretch; }
+
+/* ===== v5: contraste para leer al sol (2026-12) =====
+   Mismos colores que la app (movil/.../ui/theme/Color.kt). Texto y avisos con contraste de 7:1 o más,
+   bordes de 3:1 o más para que tarjetas, campos y botones se vean; superficies sólidas (sin vidrio
+   translúcido) y el verde solo en botones principales, lo seleccionado y la marca. Claro de día, oscuro de noche
+   (sigue el modo del equipo). */
+:root {
+  --bg: #ecefea;
+  --surface: #ffffff;
+  --text: #0e1611;
+  --muted: #3b463e;
+  --border: #7a857c;
+  --accent: #1b5534;
+  --accent-osc: #103b23;
+  --accent-suave: #d5e8db;
+  --on-accent: #ffffff;
+  --danger: #93120b;
+  --danger-bg: #fde7e4;
+  --warn: #6b4500;
+  --warn-bg: #ffefc2;
+  --vidrio: #ffffff;
+  --vidrio-fuerte: #ffffff;
+  --vidrio-menu: #ffffff;
+  --vidrio-borde: #7a857c;
+  --vidrio-linea: #7a857c;
+  --sombra-vidrio: 0 1px 2px rgb(16 40 24 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1210;
+    --surface: #1a1e1b;
+    --text: #eef2ec;
+    --muted: #c4ccc5;
+    --border: #7f8a81;
+    --accent: #8fd4a9;
+    --accent-osc: #1f4a33;
+    --accent-suave: #1f4a33;
+    --on-accent: #08301a;
+    --danger: #ffb4ab;
+    --danger-bg: #4a1410;
+    --warn: #f2c14e;
+    --warn-bg: #3d2e00;
+    --vidrio: #1a1e1b;
+    --vidrio-fuerte: #1a1e1b;
+    --vidrio-menu: #1a1e1b;
+    --vidrio-borde: #7f8a81;
+    --vidrio-linea: #7f8a81;
+    --sombra-vidrio: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+/* Fondo liso: sin manchas verdes detrás del contenido */
+.fondo { background: var(--bg); }
+@media (prefers-color-scheme: dark) { .fondo { background: var(--bg); } }
+/* Barras sin desenfoque: el texto no se mezcla con lo que pasa por detrás */
+.cabecera.vidrio, .nav-lateral.vidrio, .nav-inferior.vidrio { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dialogo, .dialogo-cabeza { background: var(--surface); }
+@media (prefers-color-scheme: dark) { .dialogo, .dialogo-cabeza { background: var(--surface); } }
+/* Resumen: tarjeta con borde en vez del bloque verde; el verde queda en la fecha */
+.hero { color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sombra-vidrio); }
+.hero h1 { color: var(--text); }
+.hero-dia { color: var(--accent); }
+@media (prefers-color-scheme: dark) { .hero { background: var(--surface); } }
+/* Botón secundario y campos: borde visible y texto pleno */
+.btn:not(.btn-primario):not(.btn-peligro) { color: var(--text); border-color: var(--border); }
+input, select, textarea { border-color: var(--border); }
+input::placeholder { color: var(--muted); opacity: 1; }
+/* Origen en el historial: mismos azules que la app */
+.origen-appmovil, .origen-telegram { color: #1d4f80; background: #e1ecf8; }
+@media (prefers-color-scheme: dark) { .origen-appmovil, .origen-telegram { color: #a9cbf2; background: #12304f; } }
+/* Inicio de sesión: tarjeta sólida sobre la foto (se lee al sol) */
+.login-pantalla .login { color: var(--text); background: var(--surface); border: 1px solid var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.login-pantalla .login .muted { color: var(--muted); }
+.login-pantalla .login input { color: var(--text); background: var(--surface); border-color: var(--border); }
+.login-pantalla .mensaje-error { color: var(--danger); }
+@media (prefers-color-scheme: dark) {
+  .login-pantalla .login { color: var(--text); background: var(--surface); border-color: var(--border); }
+  .login-pantalla .login .muted { color: var(--muted); }
+  .login-pantalla .login input { color: var(--text); background: var(--surface); border-color: var(--border); }
+  .login-pantalla .mensaje-error { color: var(--danger); }
+}
+/* "Reintentar" en una sola línea aunque la tarjeta del resumen sea angosta */
+.error-caja .btn { white-space: nowrap; padding: 0 0.9rem; max-width: 100%; }
+.cifra .error-caja { padding: 12px; }
+.cifra .error-caja .btn { width: 100%; }
+/* Pestaña activa: la pastilla lleva borde verde para que se distinga de la barra (sobre todo en modo oscuro) */
+.nav-inferior .indicador, .nav-lateral .indicador { border: 1.5px solid var(--accent); }
+/* El ícono arriba del todo, para que la pastilla verde quede justo detrás de él */
+/* Ícono arriba (la pastilla verde queda justo detrás) y texto abajo, a la misma altura que "Registrar" */
+@media (max-width: 640px) {
+  .nav-inferior .nav-item { justify-content: space-between; min-height: 66px; }
+  .nav-inferior .nav-item .icono { margin-top: 6px; }
+  .nav-inferior .nav-item .indicador { top: 6px; }
+}

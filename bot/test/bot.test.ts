@@ -46,7 +46,8 @@ test('/ayuda responde sin consultar la base', async () => {
   const { d, enviados } = falsas(async () => assert.fail('no debe llamar a la base'));
   await procesarUpdate(mensaje('/ayuda'), d);
   assert.match(enviados[0].texto, /Confirmar/);
-  assert.deepEqual(enviados[0].teclado, { menu: [[MENU.registrar, MENU.stock], [MENU.animal, MENU.ayuda]] });
+  assert.deepEqual(enviados[0].teclado,
+    { menu: [['Registrar dosis', 'Registrar tratamiento'], ['Consultar animal', 'Stock bajo'], ['Ayuda']] });
 });
 
 test('un texto libre prepara el registro y ofrece Confirmar y Cancelar', async () => {
@@ -80,7 +81,7 @@ test('Confirmar guarda y muestra el resguardo; Cancelar no guarda', async () => 
 
 test('un desconocido no llega a Gemini', async () => {
   let interpreto = false;
-  const { d, enviados } = falsas(async () => { throw new ErrorUsuario('Tu cuenta de Telegram no está vinculada.'); });
+  const { d, enviados } = falsas(async () => { throw new ErrorUsuario('Tu cuenta de Telegram no está vinculada.\nEn el panel toca tus iniciales'); });
   d.interpretar = async () => { interpreto = true; return { diio: null, medicamento: null, cantidad: null }; };
   await procesarUpdate(mensaje('hola'), d);
   assert.equal(interpreto, false);
@@ -142,7 +143,7 @@ test('registro solo con botones: animal, medicamento, cantidad y resumen', async
   const toque = (datos: string, update_id: number): Update =>
     ({ update_id, callback_query: { id: 'q', from: { id: 808 }, data: datos, message: { message_id: 9, chat: { id: 50 } } } });
 
-  await procesarUpdate(mensaje(MENU.registrar), d);
+  await procesarUpdate(mensaje(MENU.tratamiento), d);
   assert.deepEqual((enviados[0].teclado as { inline: unknown[][] }).inline[0], [{ texto: '123456789 vaca', datos: 'a:123456789' }]);
   await procesarUpdate(toque('a:123456789', 2), d);
   assert.deepEqual((botonesEditados[0] as unknown[][])[0], [{ texto: 'OXI (40 ML)', datos: 'm:123456789:3' }]);
@@ -167,7 +168,7 @@ test('cualquier texto que no se entiende abre el panel de opciones', async () =>
     const { d, enviados } = falsas(async () => undefined);
     await procesarUpdate(mensaje(texto), d);
     assert.equal(enviados[0].texto, '¿Qué quieres hacer?', texto);
-    assert.deepEqual((enviados[0].teclado as { inline: { datos: string }[][] }).inline.flat().map((b) => b.datos), ['r', 'va', 's', 'h']);
+    assert.deepEqual((enviados[0].teclado as { inline: { datos: string }[][] }).inline.flat().map((b) => b.datos), ['d', 'r', 'va', 's', 'h']);
   }
 });
 
@@ -181,7 +182,7 @@ test('si el registro escrito falla, explica y ofrece los botones', async () => {
   assert.ok('inline' in (enviados[0].teclado as object));
 });
 
-test('el botón Registrar dosis del panel abre la lista de animales', async () => {
+test('el botón Registrar tratamiento del panel abre la lista de animales', async () => {
   const { d, enviados } = falsas(async () => ({ animales: [{ diio: '123456789', categoria: 'VACA' }], medicamentos: [] }));
   await procesarUpdate({ update_id: 6, callback_query: { id: 'q', from: { id: 1 }, data: 'r', message: { message_id: 1, chat: { id: 2 } } } }, d);
   assert.match(enviados[0].texto, /¿A qué animal/);

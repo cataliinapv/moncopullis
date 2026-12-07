@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useSesion } from '../auth/SesionProvider'
 import { Pagina } from '../components/Animaciones'
+import { Logo } from '../components/Logo'
 import { getSupabase } from '../lib/supabase'
 
 /** Tiempo que se muestra el visto bueno verde antes de entrar al panel. */
@@ -72,9 +73,7 @@ export function Login() {
       <div className="login-foto" aria-hidden="true" />
       <header className="login-portada">
         <span className="login-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="48" height="48" focusable="false">
-            <path d="M5 9a7 6 0 0 0 14 0M7 9V6l-3-2M17 9V6l3-2M8 15a4 3 0 0 0 8 0M10 12h.01M14 12h.01" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Logo tam={104} />
         </span>
         <h1>Moncopulli</h1>
         <p>Medicamentos y tratamientos del campo</p>

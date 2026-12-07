@@ -4,7 +4,7 @@
 <resources>
 
     <style name="Theme.Moncopulli" parent="Base.Theme.Moncopulli">
-        <!-- Mismo crema que la app. El ícono por defecto es el del lanzador (vaca blanca sobre verde),
+        <!-- Mismo crema que la app. El ícono por defecto es el del lanzador (emblema sobre blanco),
              que ya contrasta con el crema: no hace falta windowSplashScreenAnimatedIcon ni IconBackgroundColor. -->
         <item name="android:windowSplashScreenBackground">@color/fondo</item>
     </style>

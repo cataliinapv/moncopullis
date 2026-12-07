@@ -14,6 +14,7 @@ import { Resumen } from './pages/Resumen'
 const Alertas = lazy(() => import('./pages/Alertas').then((m) => ({ default: m.Alertas })))
 const Animales = lazy(() => import('./pages/Animales').then((m) => ({ default: m.Animales })))
 const Auditoria = lazy(() => import('./pages/Auditoria').then((m) => ({ default: m.Auditoria })))
+const Dosis = lazy(() => import('./pages/Dosis').then((m) => ({ default: m.Dosis })))
 const Exportar = lazy(() => import('./pages/Exportar').then((m) => ({ default: m.Exportar })))
 const Importar = lazy(() => import('./pages/Importar').then((m) => ({ default: m.Importar })))
 const Inventario = lazy(() => import('./pages/Inventario').then((m) => ({ default: m.Inventario })))
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="inventario" element={<Inventario />} />
           <Route path="animales" element={<Animales />} />
           <Route path="tratamientos" element={<Tratamientos />} />
+          <Route path="dosis" element={<Protegida permitido={puedeOperar}><Dosis /></Protegida>} />
           <Route path="alertas" element={<Protegida permitido={puedeOperar}><Alertas /></Protegida>} />
           <Route path="maestros" element={<Protegida permitido={puedeOperar}><Maestros /></Protegida>} />
           <Route path="auditoria" element={<Protegida permitido={puedeAuditar}><Auditoria /></Protegida>} />

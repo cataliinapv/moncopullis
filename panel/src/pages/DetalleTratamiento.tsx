@@ -1,9 +1,11 @@
 import { forwardRef, useState } from 'react'
 import { Insignia, Vista } from '../components/Estado'
 import { Tabla, type Columna } from '../components/Tabla'
-import { listarDosisDeTratamiento } from '../data/consultas'
+import { listarDosisConAutor, textoAplicadaPor, type DosisConAutor } from '../data/dosis'
+import { useTiempoReal } from '../data/tiempoReal'
 import type { Dosis, Tratamiento } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
+import { ResultadoAplicacion, type DosisAplicada } from '../components/ResultadoAplicacion'
 import { FormAplicar } from '../formularios/FormAplicar'
 import { FormMotivo } from '../formularios/FormMotivo'
 import { ESTADOS_DOSIS, etiqueta, textoResguardo } from '../lib/etiquetas'
@@ -24,7 +26,14 @@ export function resguardoVigente(dosis: Dosis[], ahora: Date = new Date()): stri
   return textoResguardo(ultimo.fin_resguardo_leche, ahora)
 }
 
-type Accion = { tipo: 'aplicar' | 'omitir'; dosis: Dosis } | { tipo: 'anular' } | null
+type Accion = { tipo: 'aplicar' | 'omitir'; dosis: DosisConAutor } | { tipo: 'anular' } | null
+
+/** Texto de la columna Aplicación: quién, cuándo, desde dónde y el lote; o el motivo si no se aplicó. */
+function textoAplicacion(d: DosisConAutor): string {
+  if (!d.fecha_aplicada) return d.motivo_estado ?? '—'
+  const lote = d.lote?.numero_lote ? ` · lote ${d.lote.numero_lote}` : ''
+  return `${textoAplicadaPor(d) ?? formatoFechaHora(d.fecha_aplicada)}${lote}`
+}
 
 interface Props {
   trat: Tratamiento
@@ -38,8 +47,10 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
   { trat, esAdmin, puedeOperar, onCerrar, recargarLista },
   ref,
 ) {
-  const q = useConsulta(() => listarDosisDeTratamiento(trat.id), [trat.id])
+  const q = useConsulta(() => listarDosisConAutor(trat.id), [trat.id])
+  useTiempoReal(['dosis'], q.refrescar)
   const [accion, setAccion] = useState<Accion>(null)
+  const [resultado, setResultado] = useState<DosisAplicada | null>(null)
   const anulado = trat.fecha_anulacion !== null
   const editable = puedeOperar && !anulado
   const alExito = () => {
@@ -48,12 +59,12 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
   }
   const cerrar = () => setAccion(null)
 
-  const columnas: Columna<Dosis>[] = [
+  const columnas: Columna<DosisConAutor>[] = [
     { titulo: 'Medicamento', render: (d) => d.medicamento?.nombre_comercial ?? '—' },
     { titulo: 'Cantidad', numerica: true, render: (d) => `${formatoNumero(d.cantidad)} ${d.medicamento?.unidad_base ?? ''}` },
     { titulo: 'Programada', render: (d) => formatoFechaHora(d.fecha_programada) },
     { titulo: 'Estado', render: (d) => <Insignia tono={TONO[d.estado] ?? 'neutro'}>{etiqueta(ESTADOS_DOSIS, d.estado)}</Insignia> },
-    { titulo: 'Aplicación', render: (d) => (d.fecha_aplicada ? `${formatoFechaHora(d.fecha_aplicada)}, lote ${d.lote?.numero_lote ?? '—'}` : (d.motivo_estado ?? '—')) },
+    { titulo: 'Aplicación', render: (d) => textoAplicacion(d) },
     { titulo: 'Resguardo de leche', render: (d) => textoResguardo(d.fin_resguardo_leche)?.replace('No entregar leche hasta ', 'Hasta ') ?? '—' },
   ]
   if (editable) {
@@ -98,7 +109,24 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
         {(dosis) => <Tabla caption="Dosis del tratamiento" columnas={columnas} filas={dosis} clave={(d) => d.id} />}
       </Vista>
 
-      {accion?.tipo === 'aplicar' && <FormAplicar dosis={accion.dosis} onCerrar={cerrar} alExito={alExito} />}
+      {accion?.tipo === 'aplicar' && (
+        <FormAplicar
+          dosis={accion.dosis}
+          onCerrar={cerrar}
+          alExito={() => {
+            const d = accion.dosis
+            setResultado({
+              id: d.id,
+              diio: trat.animal?.diio ?? null,
+              medicamento: d.medicamento?.nombre_comercial ?? 'Dosis',
+              cantidad: d.cantidad,
+              unidad: d.medicamento?.unidad_base ?? '',
+            })
+            alExito()
+          }}
+        />
+      )}
+      {resultado && <ResultadoAplicacion dosis={resultado} onCerrar={() => setResultado(null)} />}
       {accion?.tipo === 'omitir' && (
         <FormMotivo
           titulo="Omitir dosis"

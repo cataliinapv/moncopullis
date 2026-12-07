@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fondo del ícono adaptativo: verde Principal del tema (ui/theme/Color.kt). Debe ser opaco y cubrir los 108 dp. -->
+<!-- Fondo del ícono adaptativo: blanco, como el papel donde va el logo de la empresa. Opaco y cubre los 108 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="@color/principal"
+        android:fillColor="#FFFFFFFF"
         android:pathData="M0,0h108v108h-108z" />
 </vector>

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { puedeOperar } from '../lib/permisos'
 import { useSesion } from '../auth/SesionProvider'
+import { useConexionTiempoReal } from '../data/tiempoReal'
 import { Pagina } from './Animaciones'
 import { AvisoProvider } from './Avisos'
 import { MenuCuenta } from './MenuCuenta'
@@ -39,8 +40,9 @@ export function enlacesPara(rol: string | null | undefined): Enlace[] {
 
 const ICONO_MAS = 'M4 6h16M4 12h16M4 18h16'
 const ICONO_MAS_CERRAR = 'M6 6l12 12M18 6L6 18'
-const ICONO_VACA = ENLACES[1].icono
 const ICONO_SUMAR = 'M12 5v14M5 12h14'
+const ICONO_DOSIS = 'M8 12.5l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'
+const ICONO_TRATAMIENTO = 'M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM12 11v6M9 14h6'
 
 function Icono({ d, tam = 22 }: { d: string; tam?: number }) {
   return (
@@ -76,28 +78,38 @@ function Enlaces({ enlaces, grupo }: { enlaces: Enlace[]; grupo: string }) {
   )
 }
 
-/** Botón principal: registrar un tratamiento con sus dosis. */
-function BotonRegistrar({ clase }: { clase: string }) {
+/** Las dos acciones principales: aplicar las dosis del día y registrar un tratamiento nuevo. */
+function BotonesRegistrar({ clase = '' }: { clase?: string }) {
   return (
-    <Link to="/tratamientos?nuevo=1" className={clase}>
-      <Icono d={ICONO_SUMAR} tam={24} />
-      <span className="nav-texto">Registrar</span>
-    </Link>
+    <div className={`registrar-acciones ${clase}`}>
+      <NavLink to="/dosis" className="btn btn-primario registrar-lateral registrar-dosis">
+        <Icono d={ICONO_DOSIS} tam={24} />
+        <span className="nav-texto">Registrar dosis</span>
+      </NavLink>
+      <Link to="/tratamientos?nuevo=1" className="btn registrar-lateral registrar-tratamiento">
+        <Icono d={ICONO_TRATAMIENTO} tam={24} />
+        <span className="nav-texto">Registrar tratamiento</span>
+      </Link>
+    </div>
   )
 }
 
 export function Layout() {
   const { perfil } = useSesion()
-  const { pathname } = useLocation()
-  const [masAbierto, setMasAbierto] = useState(false)
+  const { pathname, search } = useLocation()
+  // Menús del teléfono: "Más" o la hoja con las dos acciones de Registrar
+  const [abierto, setAbierto] = useState<'mas' | 'registrar' | null>(null)
+  const masAbierto = abierto === 'mas'
+  const registrarAbierto = abierto === 'registrar'
+  useConexionTiempoReal(perfil?.rol)
 
-  useEffect(() => setMasAbierto(false), [pathname])
+  useEffect(() => setAbierto(null), [pathname, search])
   useEffect(() => {
-    if (!masAbierto) return
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setMasAbierto(false)
+    if (!abierto) return
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setAbierto(null)
     const fuera = (e: PointerEvent) => {
       const t = e.target as Element | null
-      if (!t?.closest('#menu-mas, .nav-inferior')) setMasAbierto(false)
+      if (!t?.closest('#menu-mas, #menu-registrar, .nav-inferior')) setAbierto(null)
     }
     window.addEventListener('keydown', alTeclear)
     document.addEventListener('pointerdown', fuera)
@@ -105,7 +117,7 @@ export function Layout() {
       window.removeEventListener('keydown', alTeclear)
       document.removeEventListener('pointerdown', fuera)
     }
-  }, [masAbierto])
+  }, [abierto])
 
   const enlaces = enlacesPara(perfil?.rol)
   const opera = puedeOperar(perfil?.rol)
@@ -119,14 +131,14 @@ export function Layout() {
       <div className="fondo" aria-hidden="true" />
       <header className="cabecera vidrio">
         <span className="marca">
-          <span className="marca-logo"><Icono d={ICONO_VACA} /></span>
+          <img className="logo-emblema" src="/logo-moncopulli.svg" width={40} height={40} alt="" draggable={false} />
           <span className="marca-texto">Moncopulli</span>
         </span>
         <MenuCuenta />
       </header>
 
       <nav id="nav-lateral" className="nav-lateral vidrio" aria-label="Principal">
-        {opera && <BotonRegistrar clase="btn btn-primario registrar-lateral" />}
+        {opera && <BotonesRegistrar />}
         <Enlaces enlaces={enlaces} grupo="lateral" />
       </nav>
 
@@ -140,7 +152,18 @@ export function Layout() {
 
       <nav className={`nav-inferior vidrio${opera ? ' con-registrar' : ''}`} aria-label="Principal (teléfono)">
         <Enlaces enlaces={enBarra.slice(0, 2)} grupo="barra" />
-        {opera && <BotonRegistrar clase="nav-registrar" />}
+        {opera && (
+          <button
+            type="button"
+            className="nav-registrar"
+            aria-expanded={registrarAbierto}
+            aria-controls="menu-registrar"
+            onClick={() => setAbierto((a) => (a === 'registrar' ? null : 'registrar'))}
+          >
+            <Icono d={registrarAbierto ? ICONO_MAS_CERRAR : ICONO_SUMAR} tam={24} />
+            <span className="nav-texto">Registrar</span>
+          </button>
+        )}
         <Enlaces enlaces={enBarra.slice(2)} grupo="barra" />
         {secundarios.length > 0 && (
           <button
@@ -148,7 +171,7 @@ export function Layout() {
             className="nav-item"
             aria-expanded={masAbierto}
             aria-controls="menu-mas"
-            onClick={() => setMasAbierto((v) => !v)}
+            onClick={() => setAbierto((a) => (a === 'mas' ? null : 'mas'))}
           >
             <Icono d={masAbierto ? ICONO_MAS_CERRAR : ICONO_MAS} />
             <span className="nav-texto">Más</span>
@@ -166,6 +189,20 @@ export function Layout() {
           transition={{ duration: 0.16 }}
         >
           <Enlaces enlaces={secundarios} grupo="mas" />
+        </motion.div>
+      )}
+      {registrarAbierto && (
+        <motion.div
+          id="menu-registrar"
+          className="menu-registrar vidrio"
+          role="group"
+          aria-label="Registrar"
+          onClick={() => setAbierto(null)}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16 }}
+        >
+          <BotonesRegistrar clase="registrar-hoja" />
         </motion.div>
       )}
     </div>

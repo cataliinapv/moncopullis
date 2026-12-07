@@ -79,7 +79,7 @@ movil/
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── keepRules/rules.keep      # reglas propias de R8 (hoy no hay ninguna)
-│       ├── res/                      # íconos vectoriales, temas, colores y fuentes Nunito
+│       ├── res/                      # íconos vectoriales, temas, colores y fuente Inter
 │       └── java/cl/moncopulli/app/
 │           ├── MainActivity.kt       # única Activity: edge-to-edge y Compose
 │           ├── MoncopulliApp.kt      # Application con Hilt; configura WorkManager
@@ -99,7 +99,7 @@ movil/
 │               ├── inicio/  animales/  registrar/  inventario/  actividad/
 │               ├── comun/            # componentes compartidos (avisos, fecha y hora, formatos)
 │               └── theme/            # colores, tipografía y tema Material 3
-├── licencias/Nunito-OFL.txt
+├── licencias/Inter-OFL.txt
 └── gradle/libs.versions.toml         # catálogo de versiones
 ```
 
@@ -240,5 +240,5 @@ Además de las pruebas automáticas, antes de entregar una versión conviene rev
 
 ## Licencias
 
-- Fuente **Nunito** (pesos SemiBold y Bold, en `app/src/main/res/font/`): SIL Open Font License 1.1. El texto completo está en `licencias/Nunito-OFL.txt`.
+- Fuente **Inter** (pesos Regular, Medium, SemiBold y Bold, solo caracteres latinos, en `app/src/main/res/font/`): SIL Open Font License 1.1. El texto completo está en `licencias/Inter-OFL.txt`.
 - Las bibliotecas de terceros se distribuyen bajo sus propias licencias (principalmente Apache 2.0).

@@ -1,48 +1,20 @@
 import { useState } from 'react'
+import { CampoSelect } from '../components/Campos'
 import { Vista } from '../components/Estado'
-import { FILAS_POR_PAGINA, listarAuditoria } from '../data/consultas'
+import { listarHistorial, listarUsuariosPublico, type RegistroHistorial } from '../data/exportacion'
 import type { RegistroAuditoria } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
-
-const VERBO: Record<string, string> = {
-  CREAR: 'registró',
-  MODIFICAR: 'modificó',
-  ANULAR: 'anuló',
-  DAR_DE_BAJA: 'dio de baja',
-  EXPORTAR: 'exportó',
-  IMPORTAR: 'importó',
-  ELIMINAR: 'eliminó',
-}
-
-const COSA: Record<string, string> = {
-  dosis: 'una dosis',
-  tratamiento: 'un tratamiento',
-  medicamento: 'un medicamento',
-  lote: 'un lote',
-  movimiento_inventario: 'un movimiento de stock',
-  animal: 'un animal',
-  propietario: 'un propietario',
-  proveedor: 'un proveedor',
-  usuario: 'una cuenta de usuario',
-  alerta: 'una alerta',
-  intercambio: 'datos',
-  importacion: 'datos',
-  documento_veterinario: 'un documento',
-}
-
-const ORIGEN: Record<string, string> = {
-  WEBAPP: 'Panel',
-  APPMOVIL: 'App',
-  TELEGRAM: 'Telegram',
-  SISTEMA: 'Automático',
-}
+import { useTiempoReal } from '../data/tiempoReal'
+import { etiqueta, ROLES } from '../lib/etiquetas'
+import { cosaConArticulo, nombrePersona, ORIGENES_ACCION, origenLegible, verbo } from '../lib/exportar'
 
 /** "Ana Pérez modificó una dosis": el registro dicho como lo contaría una persona. */
 export function fraseAuditoria(r: Pick<RegistroAuditoria, 'accion' | 'entidad' | 'usuario'>): string {
-  const quien = r.usuario ? `${r.usuario.nombres} ${r.usuario.apellidos}` : 'El sistema'
-  const verbo = VERBO[r.accion] ?? r.accion.toLowerCase().replace(/_/g, ' ')
-  const cosa = COSA[r.entidad] ?? r.entidad.replace(/_/g, ' ')
-  return `${quien} ${verbo} ${cosa}`
+  return `${quienLo(r.usuario)} ${verbo(r.accion)} ${cosaConArticulo(r.entidad)}`
+}
+
+function quienLo(usuario: RegistroAuditoria['usuario']): string {
+  return usuario ? nombrePersona(usuario) : 'El sistema'
 }
 
 const formatoDia = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -62,8 +34,8 @@ export function nombreDia(fecha: Date, ahora: Date = new Date()): string {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
-function agruparPorDia(filas: RegistroAuditoria[]): { dia: string; filas: RegistroAuditoria[] }[] {
-  const grupos: { dia: string; filas: RegistroAuditoria[] }[] = []
+function agruparPorDia(filas: RegistroHistorial[]): { dia: string; filas: RegistroHistorial[] }[] {
+  const grupos: { dia: string; filas: RegistroHistorial[] }[] = []
   for (const r of filas) {
     const dia = nombreDia(new Date(r.fecha))
     const ultimo = grupos[grupos.length - 1]
@@ -73,32 +45,119 @@ function agruparPorDia(filas: RegistroAuditoria[]): { dia: string; filas: Regist
   return grupos
 }
 
+function FilaHistorial({ r }: { r: RegistroHistorial }) {
+  const [abierta, setAbierta] = useState(false)
+  const hayDetalle = r.descripcion !== '' || r.cambios.length > 0
+  const hora = formatoHora.format(new Date(r.fecha))
+  const contenido = (
+    <>
+      <span className="historial-hora">{hora}</span>
+      <span className="historial-frase">
+        <strong className="historial-quien">{quienLo(r.usuario)}</strong> {verbo(r.accion)} {cosaConArticulo(r.entidad)}
+      </span>
+      {r.origen && <span className={`origen origen-${r.origen.toLowerCase()}`}>{origenLegible(r.origen)}</span>}
+    </>
+  )
+  return (
+    <li className="historial-item historial-item-c">
+      {hayDetalle ? (
+        <button type="button" className="historial-boton" aria-expanded={abierta} onClick={() => setAbierta((x) => !x)}>
+          {contenido}
+          <span className="historial-ver">{abierta ? 'Ocultar' : 'Ver detalle'}</span>
+        </button>
+      ) : (
+        <div className="historial-boton historial-sin-detalle">{contenido}</div>
+      )}
+      {abierta && (
+        <div className="historial-detalle">
+          {r.descripcion && <p>{r.descripcion}</p>}
+          {r.cambios.length > 0 && (
+            <ul className="historial-cambios">
+              {r.cambios.map((c, i) => <li key={i}>{c}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
 export function Auditoria() {
   const [pagina, setPagina] = useState(0)
-  const q = useConsulta(() => listarAuditoria(pagina), [pagina])
-  const hayMas = (q.datos?.length ?? 0) > FILAS_POR_PAGINA
+  const [usuarioId, setUsuarioId] = useState('')
+  const [origen, setOrigen] = useState('')
+  const usuarios = useConsulta(listarUsuariosPublico, [])
+  const q = useConsulta(
+    () => listarHistorial(pagina, { usuarioId: usuarioId ? Number(usuarioId) : null, origen: origen || null }),
+    [pagina, usuarioId, origen],
+  )
+  useTiempoReal(['auditoria'], q.refrescar)
+  const hayMas = q.datos?.hayMas ?? false
+  const filtrado = usuarioId !== '' || origen !== ''
 
   return (
     <>
       <h1>Historial</h1>
+      <div className="historial-filtros">
+        <div>
+          <CampoSelect
+            etiqueta="Persona"
+            value={usuarioId}
+            onChange={(e) => {
+              setUsuarioId(e.target.value)
+              setPagina(0)
+            }}
+          >
+            <option value="">Todas las personas</option>
+            {(usuarios.datos ?? []).map((u) => (
+              <option key={u.id} value={u.id}>{nombrePersona(u)} ({etiqueta(ROLES, u.rol)})</option>
+            ))}
+          </CampoSelect>
+        </div>
+        <div>
+          <CampoSelect
+            etiqueta="Hecho desde"
+            value={origen}
+            onChange={(e) => {
+              setOrigen(e.target.value)
+              setPagina(0)
+            }}
+          >
+            <option value="">Todos</option>
+            {Object.entries(ORIGENES_ACCION).map(([k, v]) => (
+              <option key={k} value={k}>{v}</option>
+            ))}
+          </CampoSelect>
+        </div>
+        {filtrado && (
+          <button
+            type="button"
+            className="btn historial-limpiar"
+            onClick={() => {
+              setUsuarioId('')
+              setOrigen('')
+              setPagina(0)
+            }}
+          >
+            Ver todo
+          </button>
+        )}
+      </div>
       <Vista
         q={q}
-        mensajeVacio={pagina === 0 ? 'Todavía no hay cambios registrados.' : 'No hay más cambios.'}
+        mensajeVacio={
+          pagina > 0 ? 'No hay más cambios.' : filtrado ? 'No hay cambios con estos filtros.' : 'Todavía no hay cambios registrados.'
+        }
+        esVacio={(d) => d.filas.length === 0}
         filasEsqueleto={6}
       >
-        {(filas) => (
+        {(datos) => (
           <div className="historial">
-            {agruparPorDia(filas.slice(0, FILAS_POR_PAGINA)).map((g) => (
+            {agruparPorDia(datos.filas).map((g) => (
               <section key={g.dia} className="historial-dia" aria-label={g.dia}>
                 <h2 className="historial-fecha">{g.dia}</h2>
                 <ol className="historial-lista">
-                  {g.filas.map((r) => (
-                    <li key={r.id} className="historial-item">
-                      <span className="historial-hora">{formatoHora.format(new Date(r.fecha))}</span>
-                      <span className="historial-frase">{fraseAuditoria(r)}</span>
-                      {r.origen && <span className={`origen origen-${r.origen.toLowerCase()}`}>{ORIGEN[r.origen] ?? r.origen}</span>}
-                    </li>
-                  ))}
+                  {g.filas.map((r) => <FilaHistorial key={r.id} r={r} />)}
                 </ol>
               </section>
             ))}

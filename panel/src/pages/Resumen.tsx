@@ -13,6 +13,8 @@ import {
   listarMedicamentos,
   listarTratamientos,
 } from '../data/consultas'
+import { agruparDosis, listarDosisAplicadasHoy, listarDosisPorAplicar, textoAplicadaPor } from '../data/dosis'
+import { useTiempoReal, type Tabla } from '../data/tiempoReal'
 import { useConsulta } from '../data/useConsulta'
 import { formatoFecha, formatoFechaHora, formatoNumero, textoDiio } from '../lib/formato'
 import { puedeOperar } from '../lib/permisos'
@@ -27,6 +29,12 @@ const IC = {
   alerta: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   animal: 'M5 9a7 6 0 0 0 14 0M7 9V6l-3-2M17 9V6l3-2M8 15a4 3 0 0 0 8 0M10 12h.01M14 12h.01',
   trat: 'M17 3l4 4M19 5l-9 9M14 6l4 4M6 14l4 4M3 21l4-4M7 13l4 4',
+  dosis: 'M8 12.5l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+}
+
+/** Dosis atrasadas y de hoy que siguen sin aplicar (las mismas de la pantalla Dosis por aplicar). */
+async function contarDosisPorAplicar(): Promise<number> {
+  return agruparDosis(await listarDosisPorAplicar()).porAplicar.length
 }
 
 function Trazo({ d }: { d: string }) {
@@ -42,12 +50,15 @@ interface CifraProps {
   a: string
   cargar: () => Promise<number>
   icono: string
+  /** Tablas que, al cambiar, actualizan la cifra en tiempo real. */
+  tablas: Tabla[]
   /** La cifra es una alerta cuando es mayor que cero. */
   alerta?: boolean
 }
 
-function Cifra({ titulo, a, cargar, icono, alerta }: CifraProps) {
+function Cifra({ titulo, a, cargar, icono, tablas, alerta }: CifraProps) {
   const q = useConsulta(cargar, [])
+  useTiempoReal(tablas, q.refrescar)
   const id = useId()
   const enAlerta = alerta && q.estado === 'ok' && (q.datos ?? 0) > 0
   const tono = q.estado !== 'ok' ? '' : enAlerta ? ' cifra-tono-alerta' : alerta ? ' cifra-tono-ok' : ''
@@ -88,6 +99,7 @@ function DiasLote({ fecha }: { fecha: string }) {
 
 function BajoMinimo() {
   const q = useConsulta(listarMedicamentos, [])
+  useTiempoReal(['medicamento'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-bajo">
       <h2 id="t-bajo">Medicamentos bajo el mínimo</h2>
@@ -125,6 +137,7 @@ function BajoMinimo() {
 
 function PorVencer() {
   const q = useConsulta(() => listarLotesPorVencer(MAX_LISTA), [])
+  useTiempoReal(['lote'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-vencer">
       <h2 id="t-vencer">Lotes por vencer ({DIAS_ALERTA} días)</h2>
@@ -149,6 +162,7 @@ function PorVencer() {
 
 function UltimosTratamientos() {
   const q = useConsulta(() => listarTratamientos(MAX_LISTA), [])
+  useTiempoReal(['tratamiento'], q.refrescar)
   return (
     <section className="panel-lista" aria-labelledby="t-trat">
       <h2 id="t-trat">Últimos tratamientos</h2>
@@ -174,6 +188,36 @@ function UltimosTratamientos() {
   )
 }
 
+function AplicadasHoy({ opera }: { opera: boolean }) {
+  const q = useConsulta(() => listarDosisAplicadasHoy(new Date(), MAX_LISTA), [])
+  useTiempoReal(['dosis'], q.refrescar)
+  return (
+    <section className="panel-lista" aria-labelledby="t-aplicadas">
+      <h2 id="t-aplicadas">Dosis aplicadas hoy</h2>
+      <Vista q={q} filasEsqueleto={3} mensajeVacio="Hoy aún no se aplican dosis.">
+        {(filas) => (
+          <ul className="lista">
+            {filas.map((d) => (
+              <li key={d.id}>
+                <span className="lista-principal">
+                  {textoDiio(d.animal?.diio)} · {d.medicamento?.nombre_comercial ?? 'Dosis'}
+                </span>
+                <span className="lista-dato">{textoAplicadaPor(d)}</span>
+                <Insignia tono="ok">Aplicada</Insignia>
+              </li>
+            ))}
+            {opera && (
+              <li className="lista-mas">
+                <Link to="/dosis">Ver dosis del día</Link>
+              </li>
+            )}
+          </ul>
+        )}
+      </Vista>
+    </section>
+  )
+}
+
 const hoyFmt = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
 const hoyTexto = () => {
   const t = hoyFmt.format(new Date())
@@ -182,6 +226,7 @@ const hoyTexto = () => {
 
 export function Resumen() {
   const { perfil } = useSesion()
+  const opera = puedeOperar(perfil?.rol)
   return (
     <>
       <header className="hero">
@@ -189,11 +234,21 @@ export function Resumen() {
         <h1>{perfil ? `Hola, ${perfil.nombres}` : 'Resumen'}</h1>
       </header>
       <div className="cifras">
+        {opera && (
+          <Cifra
+            titulo="Dosis por aplicar"
+            a="/dosis"
+            cargar={contarDosisPorAplicar}
+            icono={IC.dosis}
+            tablas={['dosis', 'tratamiento']}
+          />
+        )}
         <Cifra
           titulo="Bajo el mínimo"
           a="/inventario?filtro=bajo"
           cargar={contarMedicamentosBajoMinimo}
           icono={IC.stock}
+          tablas={['medicamento']}
           alerta
         />
         <Cifra
@@ -201,14 +256,16 @@ export function Resumen() {
           a="/inventario"
           cargar={contarLotesPorVencer}
           icono={IC.vence}
+          tablas={['lote']}
           alerta
         />
-        {puedeOperar(perfil?.rol) && (
+        {opera && (
           <Cifra
             titulo="Alertas abiertas"
             a="/alertas"
             cargar={contarAlertasAbiertas}
             icono={IC.alerta}
+            tablas={['alerta']}
             alerta
           />
         )}
@@ -217,17 +274,20 @@ export function Resumen() {
           a="/animales"
           cargar={contarAnimalesActivos}
           icono={IC.animal}
+          tablas={[]}
         />
         <Cifra
           titulo="Tratamientos en curso"
           a="/tratamientos"
           cargar={contarTratamientosAbiertos}
           icono={IC.trat}
+          tablas={['tratamiento', 'dosis']}
         />
       </div>
 
       <h2 className="titulo-seccion">Para revisar</h2>
       <div className="paneles">
+        <AplicadasHoy opera={opera} />
         <BajoMinimo />
         <PorVencer />
         <UltimosTratamientos />

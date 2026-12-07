@@ -4,6 +4,7 @@ import { Tabla, type Columna } from '../components/Tabla'
 import { listarLotes, listarMovimientos } from '../data/consultas'
 import type { Lote, Medicamento, Movimiento } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
+import { useTiempoReal } from '../data/tiempoReal'
 import { FormAjuste } from '../formularios/FormAjuste'
 import { FormEntrada } from '../formularios/FormEntrada'
 import { FormMedicamento } from '../formularios/FormMedicamento'
@@ -70,6 +71,7 @@ export const DetalleMedicamento = forwardRef<HTMLElement, Props>(function Detall
 ) {
   const lotes = useConsulta(() => listarLotes(med.id), [med.id])
   const movs = useConsulta(() => listarMovimientos(med.id), [med.id])
+  useTiempoReal(['lote', 'movimiento_inventario'], () => { lotes.refrescar(); movs.refrescar() })
   const [dlg, setDlg] = useState<Dialogo>(null)
 
   const alExito = () => {

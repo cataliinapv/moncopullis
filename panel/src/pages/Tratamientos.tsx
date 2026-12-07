@@ -6,6 +6,7 @@ import { Filtros } from '../components/Filtros'
 import { TablaTratamientos } from '../components/TablaTratamientos'
 import { listarTratamientos } from '../data/consultas'
 import type { Tratamiento } from '../data/tipos'
+import { useTiempoReal } from '../data/tiempoReal'
 import { useConsulta } from '../data/useConsulta'
 import { FormTratamiento } from '../formularios/FormTratamiento'
 import { esAdmin, puedeOperar } from '../lib/permisos'
@@ -24,6 +25,7 @@ export function filtrarTratamientos(filas: Tratamiento[], filtro: FiltroTrat, te
 
 export function Tratamientos() {
   const q = useConsulta(listarTratamientos, [])
+  useTiempoReal(['tratamiento'], q.refrescar)
   const [filtro, setFiltro] = useState<FiltroTrat>('todos')
   const [texto, setTexto] = useState('')
   const { perfil } = useSesion()

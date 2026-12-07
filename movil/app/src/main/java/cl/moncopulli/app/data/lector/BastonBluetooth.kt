@@ -87,8 +87,11 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
     private val filtro = FiltroRepetidas()
     private var conexion: Job? = null
     @Volatile private var quiereConectado = false
-    @Volatile private var socket: BluetoothSocket? = null
-    @Volatile private var gatt: BluetoothGatt? = null
+    // Todo lo abierto (de cualquier intento, aunque esté cancelado): Desconectar lo cierra todo
+    private val sockets: MutableSet<BluetoothSocket> = java.util.Collections.synchronizedSet(mutableSetOf())
+    private val gatts: MutableSet<BluetoothGatt> = java.util.Collections.synchronizedSet(mutableSetOf())
+    /** Cada conectar() abre una sesión nueva; lo que siga corriendo de una anterior ya no publica nada. */
+    @Volatile private var sesion = 0L
 
     val hayBluetooth: Boolean get() = adaptador != null
     val encendido: Boolean get() = adaptador?.isEnabled == true
@@ -144,9 +147,10 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
         prefs.edit().putString("direccion", equipo.direccion).putString("nombre", equipo.nombre)
             .putString("tipo", equipo.tipo.name).apply()
         quiereConectado = true
+        val id = ++sesion
         conexion?.cancel()
         cerrarActual()
-        conexion = alcance.launch { mantener(equipo) }
+        conexion = alcance.launch { mantener(equipo, id) }
     }
 
     /** Al abrir la app: vuelve a conectar el último bastón, si hay uno y se puede. */
@@ -159,6 +163,7 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
     /** Corta y olvida el bastón (no se reconecta solo). */
     fun desconectar() {
         quiereConectado = false
+        sesion++
         prefs.edit().clear().apply()
         conexion?.cancel()
         cerrarActual()
@@ -177,46 +182,55 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
     }
 
     private fun cerrarActual() {
-        runCatching { socket?.close() }
-        socket = null
-        try {
-            gatt?.disconnect()
-            gatt?.close()
-        } catch (_: SecurityException) {
+        val abiertos = synchronized(sockets) { sockets.toList().also { sockets.clear() } }
+        abiertos.forEach { runCatching { it.close() } }
+        val conectados = synchronized(gatts) { gatts.toList().also { gatts.clear() } }
+        conectados.forEach {
+            try {
+                it.disconnect()
+                it.close()
+            } catch (_: SecurityException) {
+            }
         }
-        gatt = null
     }
 
-    private suspend fun mantener(e: EquipoBaston) {
+    private fun vigente(id: Long) = quiereConectado && sesion == id
+
+    /** Solo la sesión vigente cambia el estado que ve la pantalla. */
+    private fun publicar(id: Long, e: EstadoBaston) {
+        if (sesion == id) _estado.value = e
+    }
+
+    private suspend fun mantener(e: EquipoBaston, id: Long) {
         var espera = ESPERA_MIN_MS
         var primera = true
         var conectoAlgunaVez = false
         var fallidos = 0
-        while (quiereConectado) {
-            _estado.value = if (primera) EstadoBaston.Conectando(e.nombre) else EstadoBaston.Reconectando(e.nombre)
+        while (vigente(id)) {
+            publicar(id, if (primera) EstadoBaston.Conectando(e.nombre) else EstadoBaston.Reconectando(e.nombre))
             val resultado = try {
                 when (e.tipo) {
-                    TipoEquipo.BLE -> sesionBle(e)
-                    TipoEquipo.CLASICO -> sesionClasica(e)
+                    TipoEquipo.BLE -> sesionBle(e, id)
+                    TipoEquipo.CLASICO -> sesionClasica(e, id)
                     // Si no se sabe, primero clásico (lo más común en bastones) y luego bajo consumo
-                    else -> sesionClasica(e).takeIf { it != Sesion.NO_CONECTO } ?: sesionBle(e)
+                    else -> sesionClasica(e, id).takeIf { it != Sesion.NO_CONECTO } ?: sesionBle(e, id)
                 }
             } catch (c: CancellationException) {
                 throw c
             } catch (_: SecurityException) {
-                quiereConectado = false
-                _estado.value = EstadoBaston.Desconectado("Falta el permiso de Bluetooth. Dalo en Ajustes > Apps > Moncopulli.")
+                if (sesion == id) quiereConectado = false
+                publicar(id, EstadoBaston.Desconectado("Falta el permiso de Bluetooth. Dalo en Ajustes > Apps > Moncopulli."))
                 return
             } catch (_: Exception) {
                 Sesion.NO_CONECTO
             }
-            if (!quiereConectado) break
+            if (!vigente(id)) break
             if (resultado == Sesion.SIN_DATOS) {
                 // Conectó, pero ese equipo no manda lecturas por ninguna vía conocida: no insistir.
-                quiereConectado = false
-                _estado.value = EstadoBaston.Desconectado(
+                if (sesion == id) quiereConectado = false
+                publicar(id, EstadoBaston.Desconectado(
                     "${e.nombre} no envía lecturas por Bluetooth. Ponlo en modo teclado (HID) o usa su archivo CSV.",
-                )
+                ))
                 return
             }
             primera = false
@@ -225,15 +239,15 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
                 fallidos = 0
             } else if (!conectoAlgunaVez && ++fallidos >= MAX_INTENTOS_INICIALES) {
                 // Nunca conectó (apagado, fuera de alcance o no es un bastón con puerto serie): no insistir
-                quiereConectado = false
-                _estado.value = EstadoBaston.Desconectado(
+                if (sesion == id) quiereConectado = false
+                publicar(id, EstadoBaston.Desconectado(
                     "No se pudo conectar con ${e.nombre}. Revisa que esté encendido y cerca. Si es un bastón en modo " +
                         "teclado, no hace falta conectarlo: solo pistolea.",
-                )
+                ))
                 return
             }
             espera = if (resultado == Sesion.CORTADA) ESPERA_MIN_MS else (espera * 2).coerceAtMost(ESPERA_MAX_MS)
-            if (!encendido) _estado.value = EstadoBaston.Reconectando(e.nombre)
+            if (!encendido) publicar(id, EstadoBaston.Reconectando(e.nombre))
             delay(espera)
         }
     }
@@ -244,18 +258,19 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
     // Bluetooth clásico (SPP)
     // ---------------------------------------------------------------------------------------------
     @SuppressLint("MissingPermission")
-    private suspend fun sesionClasica(e: EquipoBaston): Sesion = withContext(Dispatchers.IO) {
+    private suspend fun sesionClasica(e: EquipoBaston, id: Long): Sesion = withContext(Dispatchers.IO) {
         val ad = adaptador ?: return@withContext Sesion.NO_CONECTO
         if (!ad.isEnabled) return@withContext Sesion.NO_CONECTO
         val disp = ad.getRemoteDevice(e.direccion)
         ad.cancelDiscovery()
-        val s = abrirSocket(disp) ?: return@withContext Sesion.NO_CONECTO
+        val s = abrirSocket(disp, id) ?: return@withContext Sesion.NO_CONECTO
         // Si mientras conectaba se tocó Desconectar (o se eligió otro bastón), no se publica "Conectado"
-        if (!isActive || !quiereConectado) {
+        if (!isActive || !vigente(id)) {
             runCatching { s.close() }
+            sockets.remove(s)
             return@withContext Sesion.NO_CONECTO
         }
-        _estado.value = EstadoBaston.Conectado(e.nombre)
+        publicar(id, EstadoBaston.Conectado(e.nombre))
         val armador = ArmadorLineas()
         var vaciado: Job? = null
         val buffer = ByteArray(512)
@@ -266,24 +281,25 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
                 if (n < 0) break
                 if (n == 0) continue
                 val lineas = synchronized(armador) { armador.agregar(String(buffer, 0, n, Charsets.ISO_8859_1)) }
+                if (!vigente(id)) break // de una sesión anterior: no entrega nada
                 lineas.forEach { entregar(it, e.nombre) }
                 vaciado?.cancel()
                 vaciado = alcance.launch {
                     delay(ESPERA_FIN_MS)
-                    synchronized(armador) { armador.vaciar() }?.let { entregar(it, e.nombre) }
+                    synchronized(armador) { armador.vaciar() }?.let { if (vigente(id)) entregar(it, e.nombre) }
                 }
             }
         } catch (_: IOException) {
             // Se cortó o se cerró a propósito
         } finally {
             runCatching { s.close() }
-            if (socket === s) socket = null
+            sockets.remove(s)
         }
         Sesion.CORTADA
     }
 
     @SuppressLint("MissingPermission")
-    private fun abrirSocket(disp: BluetoothDevice): BluetoothSocket? {
+    private fun abrirSocket(disp: BluetoothDevice, id: Long): BluetoothSocket? {
         // Seguro primero; algunos bastones solo aceptan el modo sin cifrar
         for (crear in listOf(disp::createRfcommSocketToServiceRecord, disp::createInsecureRfcommSocketToServiceRecord)) {
             val s = try {
@@ -292,14 +308,14 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
                 continue
             }
             // Visible antes de conectar: así Desconectar puede cortar un connect() que está esperando
-            socket = s
+            sockets.add(s)
             try {
                 s.connect()
                 return s
             } catch (_: IOException) {
                 runCatching { s.close() }
-                if (socket === s) socket = null
-                if (!quiereConectado) return null
+                sockets.remove(s)
+                if (!vigente(id)) return null
             }
         }
         return null
@@ -309,7 +325,7 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
     // Bluetooth de bajo consumo (BLE): se suscribe a todas las características que notifican
     // ---------------------------------------------------------------------------------------------
     @SuppressLint("MissingPermission")
-    private suspend fun sesionBle(e: EquipoBaston): Sesion {
+    private suspend fun sesionBle(e: EquipoBaston, id: Long): Sesion {
         val ad = adaptador ?: return Sesion.NO_CONECTO
         if (!ad.isEnabled) return Sesion.NO_CONECTO
         val disp = ad.getRemoteDevice(e.direccion)
@@ -321,11 +337,12 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
 
         fun recibir(valor: ByteArray) {
             val lineas = synchronized(armador) { armador.agregar(String(valor, Charsets.ISO_8859_1)) }
+            if (!vigente(id)) return
             lineas.forEach { entregar(it, e.nombre) }
             vaciado?.cancel()
             vaciado = alcance.launch {
                 delay(ESPERA_FIN_MS)
-                synchronized(armador) { armador.vaciar() }?.let { entregar(it, e.nombre) }
+                synchronized(armador) { armador.vaciar() }?.let { if (vigente(id)) entregar(it, e.nombre) }
             }
         }
 
@@ -398,12 +415,12 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
         }
 
         val g = disp.connectGatt(context, false, cb, BluetoothDevice.TRANSPORT_LE) ?: return Sesion.NO_CONECTO
-        gatt = g
+        gatts.add(g)
         try {
             val problema = withTimeoutOrNull(TIEMPO_CONEXION_MS) { listo.await() } ?: Sesion.NO_CONECTO
             if (problema != null) return problema
-            if (!quiereConectado) return Sesion.NO_CONECTO
-            _estado.value = EstadoBaston.Conectado(e.nombre)
+            if (!vigente(id)) return Sesion.NO_CONECTO
+            publicar(id, EstadoBaston.Conectado(e.nombre))
             fin.await()
             return Sesion.CORTADA
         } finally {
@@ -412,7 +429,7 @@ class BastonBluetooth @Inject constructor(@ApplicationContext private val contex
                 g.disconnect()
                 g.close()
             }
-            if (gatt === g) gatt = null
+            gatts.remove(g)
         }
     }
 

@@ -49,7 +49,8 @@ sealed interface Resultado {
     data class Buscando(val texto: String) : Resultado
     data class Encontrado(val ficha: Ficha) : Resultado
     data class Sugerido(val chip: String, val animal: AnimalCorto) : Resultado
-    data class Nuevo(val chip: String?, val diio: String?) : Resultado
+    /** [proponerDiio] = false: no sugerir el DIIO (se descartó el animal que tenía ese DIIO). */
+    data class Nuevo(val chip: String?, val diio: String?, val proponerDiio: Boolean = true) : Resultado
     data class SinConexion(val lectura: Lectura, val animal: AnimalResumen?) : Resultado
     data class Error(val mensaje: String) : Resultado
 }
@@ -57,7 +58,15 @@ sealed interface Resultado {
 /** Una línea del historial de esta sesión. */
 data class FilaSesion(val id: Long, val hora: Instant, val numero: String, val detalle: String, val animalId: Long?)
 
-data class ResumenCsv(val archivo: String, val total: Int, val encontrados: Int, val nuevos: List<Lectura>, val sinRed: Boolean)
+data class ResumenCsv(
+    val archivo: String,
+    val total: Int,
+    val encontrados: Int,
+    val nuevos: List<Lectura>,
+    val sinRed: Boolean,
+    /** Chips cuyo final calza con el DIIO de un animal sin chip: se ofrece asignarlo, no crear otro. */
+    val sugeridos: List<Pair<String, AnimalCorto>> = emptyList(),
+)
 
 data class LectorUi(
     val estado: EstadoBaston = EstadoBaston.Desconectado(),
@@ -239,7 +248,7 @@ class LectorViewModel @Inject constructor(
     }
 
     /** No era el animal sugerido: se ofrece agregarlo como nuevo. */
-    fun noEsEste(chip: String) = _ui.update { it.copy(resultado = Resultado.Nuevo(chip, null)) }
+    fun noEsEste(chip: String) = _ui.update { it.copy(resultado = Resultado.Nuevo(chip, null, proponerDiio = false)) }
 
     fun agregar(diio: String?, chip: String?, categoria: String, sexo: String?) = escribir {
         val id = repo.agregarAnimal(diio?.takeIf { it.isNotBlank() }, chip, categoria, sexo)
@@ -304,13 +313,13 @@ class LectorViewModel @Inject constructor(
                     }
                 }
             }.awaitAll()
-            val nuevos = resultados.filter { (_, r) -> r is ResultadoBusqueda.Nuevo || r is ResultadoBusqueda.Sugerido }
-                .map { it.first }
+            val nuevos = resultados.filter { (_, r) -> r is ResultadoBusqueda.Nuevo }.map { it.first }
+            val sugeridos = resultados.mapNotNull { (_, r) -> (r as? ResultadoBusqueda.Sugerido)?.let { it.chip to it.animal } }
             val sinRed = resultados.any { (_, r) -> r is ResultadoBusqueda.SinConexion || r == null }
             _ui.update {
                 it.copy(
                     procesandoCsv = false,
-                    csv = ResumenCsv(archivo, filas.size, resultados.count { (_, r) -> r is ResultadoBusqueda.Encontrado }, nuevos, sinRed),
+                    csv = ResumenCsv(archivo, filas.size, resultados.count { (_, r) -> r is ResultadoBusqueda.Encontrado }, nuevos, sinRed, sugeridos),
                 )
             }
         }
@@ -319,6 +328,14 @@ class LectorViewModel @Inject constructor(
     /** Desde el resumen del archivo: agregar uno de los que no estaban. */
     fun agregarDesdeCsv(l: Lectura) = _ui.update {
         it.copy(resultado = Resultado.Nuevo(l.chip, l.diio), csv = it.csv?.copy(nuevos = it.csv.nuevos - l))
+    }
+
+    /** Desde el resumen del archivo: el chip es de un animal que ya existe sin chip (se pide confirmar). */
+    fun asignarDesdeCsv(chip: String, animal: AnimalCorto) = _ui.update {
+        it.copy(
+            resultado = Resultado.Sugerido(chip, animal),
+            csv = it.csv?.copy(sugeridos = it.csv.sugeridos.filterNot { s -> s.first == chip }),
+        )
     }
 
     fun avisoCsv(texto: String) = _ui.update { it.copy(aviso = texto) }
@@ -330,4 +347,4 @@ class LectorViewModel @Inject constructor(
 }
 
 /** DIIO a proponer al agregar: el leído o los últimos 9 dígitos del chip. */
-fun diioInicial(r: Resultado.Nuevo): String = diioPropuesto(r.chip, r.diio) ?: ""
+fun diioInicial(r: Resultado.Nuevo): String = if (r.proponerDiio) diioPropuesto(r.chip, r.diio) ?: "" else r.diio ?: ""

@@ -184,7 +184,7 @@ fun LectorScreen(
             }
         }
         if (ui.procesandoCsv) item(key = "csv-cargando") { Cargando("Revisando el archivo…") }
-        ui.csv?.let { c -> item(key = "csv") { ResumenArchivo(c, onAgregar = viewModel::agregarDesdeCsv) } }
+        ui.csv?.let { c -> item(key = "csv") { ResumenArchivo(c, onAgregar = viewModel::agregarDesdeCsv, onAsignar = viewModel::asignarDesdeCsv) } }
         item(key = "resultado") {
             ResultadoLectura(
                 r = ui.resultado,
@@ -344,10 +344,17 @@ private fun CampoManual(onLeer: (String) -> Boolean, onArchivo: () -> Unit) {
 }
 
 @Composable
-private fun ResumenArchivo(c: ResumenCsv, onAgregar: (cl.moncopulli.app.data.lector.Lectura) -> Unit) {
+private fun ResumenArchivo(
+    c: ResumenCsv,
+    onAgregar: (cl.moncopulli.app.data.lector.Lectura) -> Unit,
+    onAsignar: (String, AnimalCorto) -> Unit,
+) {
     TarjetaMonco {
         Text("Archivo: ${c.archivo}", style = MaterialTheme.typography.titleSmall)
-        Text("${c.total} lecturas · ${c.encontrados} animales registrados · ${c.nuevos.size} sin registrar")
+        Text(
+            "${c.total} lecturas · ${c.encontrados} animales registrados · ${c.nuevos.size} sin registrar" +
+                if (c.sugeridos.isNotEmpty()) " · ${c.sugeridos.size} sin chip asignado" else "",
+        )
         if (c.sinRed) {
             Text(
                 "Sin internet: algunas no se pudieron revisar. Las lecturas quedaron guardadas y se enviarán solas.",
@@ -359,6 +366,12 @@ private fun ResumenArchivo(c: ResumenCsv, onAgregar: (cl.moncopulli.app.data.lec
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(l.chip?.let { "Chip ${formatoChip(it)}" } ?: "DIIO ${l.diio}", Modifier.weight(1f))
                 TextButton(onClick = { onAgregar(l) }) { Text("Agregar") }
+            }
+        }
+        c.sugeridos.take(30).forEach { (chip, animal) ->
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Chip ${formatoChip(chip)} → ¿DIIO ${animal.diio}?", Modifier.weight(1f))
+                TextButton(onClick = { onAsignar(chip, animal) }) { Text("Asignar") }
             }
         }
         if (c.nuevos.size > 30) Text("…y ${c.nuevos.size - 30} más. Agrégalos de a poco o desde el panel web.", style = MaterialTheme.typography.bodySmall)

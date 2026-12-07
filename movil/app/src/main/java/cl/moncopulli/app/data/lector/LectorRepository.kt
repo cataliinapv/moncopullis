@@ -194,7 +194,7 @@ class ColaLecturas @Inject constructor(@ApplicationContext context: Context) {
     }
 
     private companion object {
-        const val MAX = 2_000
+        const val MAX = 10_000 // más que el máximo de filas de un CSV (5.000)
     }
 }
 
@@ -223,10 +223,26 @@ class LectorRepository @Inject constructor(
         return leerBusqueda(r)
     }
 
+    // Animales guardados en el teléfono, indexados por chip y DIIO. Se reusan 1 minuto: sin señal, un CSV
+    // con cientos de números no vuelve a leer y decodificar la lista completa por cada uno.
+    private class Guardados(val cuando: Long, val porChip: Map<String, AnimalResumen>, val porDiio: Map<String, AnimalResumen>)
+    @Volatile private var guardados: Guardados? = null
+    private val cargaGuardados = Mutex()
+
     private suspend fun buscarGuardado(l: Lectura): AnimalResumen? {
-        val lista = runCatching { animales.listarVivos().datos }.getOrNull() ?: return null
-        return lista.firstOrNull { l.chip != null && it.chip == l.chip }
-            ?: lista.firstOrNull { l.diio != null && it.diio == l.diio }
+        val g = cargaGuardados.withLock {
+            guardados?.takeIf { System.currentTimeMillis() - it.cuando < 60_000 } ?: run {
+                val lista = runCatching { animales.listarVivos().datos }.getOrNull() ?: return null
+                withContext(Dispatchers.Default) {
+                    Guardados(
+                        System.currentTimeMillis(),
+                        lista.mapNotNull { a -> a.chip?.let { it to a } }.toMap(),
+                        lista.mapNotNull { a -> a.diio?.let { it to a } }.toMap(),
+                    )
+                }.also { guardados = it }
+            }
+        }
+        return l.chip?.let(g.porChip::get) ?: l.diio?.let(g.porDiio::get)
     }
 
     suspend fun ficha(id: Long): Ficha =

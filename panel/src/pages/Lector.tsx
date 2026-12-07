@@ -108,6 +108,11 @@ export function Lector() {
     setBuscando(false)
   }, [])
 
+  /** Agrega una lectura a la lista de la sesión, en orden de llegada (la más nueva arriba). */
+  const agregarASesion = useCallback((fila: EnSesion) => {
+    setSesion((s) => [fila, ...s].sort((x, y) => y.id - x.id).slice(0, 30))
+  }, [])
+
   /** Lo que llega del bastón (cualquier vía) o se escribe a mano. */
   const procesar = useCallback(async (entrada: string, dispositivo: string | null) => {
     const l = interpretarLectura(entrada)
@@ -122,27 +127,29 @@ export function Lector() {
     const turno = ++vigente.current
     setBuscando(true)
     const id = ++contador.current
+    const hora = new Date()
     try {
       if (opera && !repaso) {
         // El historial de lecturas no debe frenar la ficha: si falla, se avisa y se sigue
         void registrarLectura(crypto.randomUUID(), l, new Date(), dispositivo).catch(() => aviso('No se pudo guardar la lectura en el historial.'))
       }
       const r = await buscarLectura(l)
-      if (turno !== vigente.current) return
-      setResultado(r)
-      vibrar(r.estado === 'encontrado' ? 60 : 150)
       const detalle = r.estado === 'encontrado'
         ? `${r.ficha.animal.diio ? textoDiio(r.ficha.animal.diio) : 'Sin DIIO'}${r.ficha.resguardo_hasta ? ' · en resguardo' : ''}`
         : r.estado === 'sugerido' ? '¿Es este animal? Falta confirmar' : 'Animal nuevo'
-      if (!repaso) setSesion((s) => [{ id, hora: new Date(), lectura: l, estado: r.estado, detalle }, ...s].slice(0, 30))
+      // La lista de la sesión guarda todas las lecturas, aunque una más nueva ya esté en pantalla
+      if (!repaso) agregarASesion({ id, hora, lectura: l, estado: r.estado, detalle })
+      if (turno !== vigente.current) return
+      setResultado(r)
+      vibrar(r.estado === 'encontrado' ? 60 : 150)
     } catch (e) {
       const mensaje = e instanceof Error ? e.message : 'No se pudo buscar.'
+      if (!repaso) agregarASesion({ id, hora, lectura: l, estado: 'error' as const, detalle: mensaje })
       if (turno !== vigente.current) return
       setResultado({ estado: 'error', mensaje })
-      setSesion((s) => [{ id, hora: new Date(), lectura: l, estado: 'error' as const, detalle: mensaje }, ...s].slice(0, 30))
     }
     setBuscando(false)
-  }, [opera, aviso])
+  }, [opera, aviso, agregarASesion])
 
   // Ficha pedida desde otra pantalla: /lector?animal=ID
   const animalPedido = params.get('animal')

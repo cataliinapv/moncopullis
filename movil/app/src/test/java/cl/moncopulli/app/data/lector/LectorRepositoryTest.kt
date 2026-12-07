@@ -1,5 +1,7 @@
 package cl.moncopulli.app.data.lector
 
+import cl.moncopulli.app.ui.lector.Resultado
+import cl.moncopulli.app.ui.lector.diioInicial
 import cl.moncopulli.app.ui.lector.edad
 import java.time.LocalDate
 import java.util.UUID
@@ -70,5 +72,11 @@ class LectorRepositoryTest {
         assertEquals("1 año", edad(LocalDate.of(2025, 12, 7), hoy))
         assertEquals("6 días", edad(LocalDate.of(2026, 12, 1), hoy))
         assertNull(edad(LocalDate.of(2027, 1, 1), hoy))
+    }
+
+    @Test
+    fun noEsEsteNoProponeElDiioDescartado() {
+        assertEquals("123456789", diioInicial(Resultado.Nuevo("982000123456789", null)))
+        assertEquals("", diioInicial(Resultado.Nuevo("982000123456789", null, proponerDiio = false)))
     }
 }

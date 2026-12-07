@@ -47,7 +47,7 @@ export function filtrarAnimales(animales: Animal[], texto: string, filtro: Filtr
 }
 
 function TratamientosDe({ animal, version }: { animal: Animal; version: number }) {
-  const q = useConsulta(() => listarTratamientosDeAnimal(animal.id), [animal.id, version])
+  const q = useConsulta(() => listarTratamientosDeAnimal(animal.id), [animal.id, version], 'animal.tratamientos')
   return (
     <Vista q={q} mensajeVacio="Este animal no tiene tratamientos registrados." filasEsqueleto={2}>
       {(t) => <TablaTratamientos filas={t} conAnimal={false} />}
@@ -56,7 +56,7 @@ function TratamientosDe({ animal, version }: { animal: Animal; version: number }
 }
 
 export function Animales() {
-  const q = useConsulta(listarAnimales, [])
+  const q = useConsulta(listarAnimales, [], 'animales')
   const [texto, setTexto] = useState('')
   const [filtro, setFiltro] = useState<FiltroAnimal>('activos')
   const { perfil } = useSesion()

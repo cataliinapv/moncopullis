@@ -25,7 +25,7 @@ function textoActualizacion(r: Resultado | null): string {
 
 export function Alertas() {
   const [estado, setEstado] = useState<Estado>('ABIERTA')
-  const q = useConsulta(() => listarAlertas(estado), [estado])
+  const q = useConsulta(() => listarAlertas(estado), [estado], 'alertas')
   const aviso = useAviso()
   const [resolviendo, setResolviendo] = useState<Alerta | null>(null)
   const [actualizando, setActualizando] = useState(false)

@@ -25,7 +25,7 @@ function BotonEditar({ nombre, onClick }: { nombre: string; onClick: () => void 
 }
 
 function Propietarios() {
-  const q = useConsulta(listarPropietarios, [])
+  const q = useConsulta(listarPropietarios, [], 'maestros.propietarios')
   const [edicion, setEdicion] = useState<Propietario | 'nuevo' | null>(null)
   const columnas: Columna<Propietario>[] = [
     { titulo: 'Nombre', render: (p) => p.nombre_completo },
@@ -49,7 +49,7 @@ function Propietarios() {
 }
 
 function Proveedores() {
-  const q = useConsulta(listarProveedores, [])
+  const q = useConsulta(listarProveedores, [], 'maestros.proveedores')
   const [edicion, setEdicion] = useState<Proveedor | 'nuevo' | null>(null)
   const columnas: Columna<Proveedor>[] = [
     { titulo: 'Razón social', render: (p) => p.razon_social },
@@ -133,7 +133,7 @@ function DesvincularTelegram({ usuario, onCerrar, alExito }: { usuario: Usuario;
 }
 
 function Usuarios() {
-  const q = useConsulta(listarUsuarios, [])
+  const q = useConsulta(listarUsuarios, [], 'maestros.usuarios')
   const [edicion, setEdicion] = useState<Usuario | 'nuevo' | null>(null)
   const [creado, setCreado] = useState<{ email: string; clave: string } | null>(null)
   const [soltar, setSoltar] = useState<Usuario | null>(null)

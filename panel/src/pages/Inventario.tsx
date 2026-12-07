@@ -57,7 +57,7 @@ export function Inventario() {
   const { perfil } = useSesion()
   const admin = rolAdmin(perfil?.rol)
   const opera = rolOpera(perfil?.rol)
-  const q = useConsulta(admin ? listarTodosMedicamentos : listarMedicamentos, [admin])
+  const q = useConsulta(admin ? listarTodosMedicamentos : listarMedicamentos, [admin], 'inventario.medicamentos')
   useTiempoReal(['medicamento', 'lote', 'movimiento_inventario'], q.refrescar)
   const [params, setParams] = useSearchParams()
   const filtro = leerFiltro(params.get('filtro'))

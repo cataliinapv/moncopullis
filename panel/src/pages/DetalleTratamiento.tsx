@@ -49,7 +49,7 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
   { trat, esAdmin, puedeOperar, onCerrar, recargarLista },
   ref,
 ) {
-  const q = useConsulta(() => listarDosisConAutor(trat.id), [trat.id])
+  const q = useConsulta(() => listarDosisConAutor(trat.id), [trat.id], 'tratamiento.dosis')
   useTiempoReal(['dosis'], q.refrescar)
   const [accion, setAccion] = useState<Accion>(null)
   const [resultado, setResultado] = useState<DosisAplicada | null>(null)

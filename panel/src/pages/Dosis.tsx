@@ -100,8 +100,8 @@ function Grilla({ children }: { children: ReactNode }) {
 type Accion = { tipo: 'aplicar' | 'omitir'; dosis: DosisDelDia } | null
 
 export function Dosis() {
-  const pendientes = useConsulta(() => listarDosisPorAplicar(), [])
-  const aplicadas = useConsulta(() => listarDosisAplicadasHoy(), [])
+  const pendientes = useConsulta(() => listarDosisPorAplicar(), [], 'dosis.pendientes')
+  const aplicadas = useConsulta(() => listarDosisAplicadasHoy(), [], 'dosis.aplicadas')
   const refrescar = () => {
     pendientes.refrescar()
     aplicadas.refrescar()

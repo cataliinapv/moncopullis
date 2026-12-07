@@ -75,7 +75,7 @@ class AnimalRepository @Inject constructor(
 
     private companion object {
         val COLS_ANIMAL = """
-            id, diio, categoria, estado_productivo, fecha_nacimiento, observaciones,
+            id, diio, chip, categoria, estado_productivo, fecha_nacimiento, observaciones,
             propietario:propietario_id(nombre_completo)
         """.trimIndent()
         const val COLS_RESGUARDO = "fin_resguardo_leche, tratamiento:tratamiento_id!inner(animal_id)"
@@ -86,6 +86,7 @@ class AnimalRepository @Inject constructor(
 private data class AnimalFila(
     val id: Long,
     val diio: String? = null,
+    val chip: String? = null,
     val categoria: String,
     @SerialName("estado_productivo") val estadoProductivo: String? = null,
     @SerialName("fecha_nacimiento") val fechaNacimiento: String? = null,
@@ -108,6 +109,7 @@ private data class TratamientoFila(@SerialName("animal_id") val animalId: Long)
 private fun AnimalFila.aModelo(resguardo: OffsetDateTime?) = AnimalResumen(
     id = id,
     diio = diio,
+    chip = chip,
     categoria = categoria,
     estadoProductivo = estadoProductivo,
     fechaNacimiento = fechaNacimiento?.let(LocalDate::parse),   // "2024-03-01"

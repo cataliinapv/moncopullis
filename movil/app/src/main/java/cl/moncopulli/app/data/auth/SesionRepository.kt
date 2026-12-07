@@ -6,6 +6,7 @@ import cl.moncopulli.app.data.cache.CacheEntity
 import cl.moncopulli.app.data.cache.JSON_CACHE
 import cl.moncopulli.app.data.envio.EnvioDao
 import cl.moncopulli.app.data.envio.ProgramadorEnvios
+import cl.moncopulli.app.data.lector.ColaLecturas
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -37,6 +38,7 @@ class SesionRepository @Inject constructor(
     private val cacheDao: CacheDao,
     private val envioDao: EnvioDao,
     private val programador: ProgramadorEnvios,
+    private val lecturas: ColaLecturas,
 ) {
     val estadoAuth: Flow<SessionStatus> get() = supabase.auth.sessionStatus
 
@@ -117,6 +119,7 @@ class SesionRepository @Inject constructor(
         programador.cancelar()
         envioDao.borrarTodo()
         cacheDao.borrarTodo()
+        lecturas.borrarTodo()
         try {
             supabase.auth.signOut()
         } catch (e: CancellationException) {

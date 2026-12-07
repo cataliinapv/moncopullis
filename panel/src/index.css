@@ -758,6 +758,7 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
   .nav-inferior .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; padding: 0 2px; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-decoration: none; background: none; border: 0; cursor: pointer; transition: color 0.2s ease; }
   .nav-inferior .nav-item[aria-current='page'] { color: var(--accent); font-weight: 800; }
   .nav-inferior .icono { width: 56px; height: 32px; padding: 5px 0; }
+  .nav-inferior .icono-vaca { padding: 0; }
   .nav-inferior .indicador { inset: 0 auto auto 50%; width: 56px; height: 32px; margin-left: -28px; border-radius: 999px; background: var(--accent-suave); }
   .nav-registrar {
     display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8125rem; font-weight: 800;
@@ -1307,3 +1308,91 @@ input::placeholder { color: var(--muted); opacity: 1; }
 /* Filas de tabla: aparecen con un leve desplazamiento, escalonadas (máx. 10 filas de retraso) */
 .fila-entra { animation: fila-entra 0.18s ease-out both; animation-delay: var(--retraso, 0ms); }
 @keyframes fila-entra { from { opacity: 0; transform: translateY(8px); } }
+
+/* ===== Lector de bastón (0024) ===== */
+/* Botón flotante translúcido: sobre la barra de abajo en el teléfono, en la esquina en el computador */
+.boton-lector {
+  position: fixed; z-index: 25; right: 20px; bottom: 24px;
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+  color: var(--on-accent); background: color-mix(in srgb, var(--accent) 78%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--on-accent) 35%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s var(--curva);
+}
+.boton-lector:hover { transform: scale(1.05); }
+.boton-lector:active { transform: scale(0.95); }
+.boton-lector:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .boton-lector { right: 16px; bottom: calc(var(--alto-nav-inf) + 44px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
+}
+/* Espacio al final de cada página para que el botón flotante no tape botones ni textos */
+.principal:has(~ .boton-lector) { padding-bottom: 104px; }
+@media (max-width: 640px) {
+  .principal:has(~ .boton-lector) { padding-bottom: calc(var(--alto-nav-inf) + 120px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-transparency: reduce) { .boton-lector { background: var(--accent); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+.lector-panel { padding: 18px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; }
+.lector-etiqueta { display: flex; align-items: center; gap: 8px; margin-top: 0; font-size: 1.05rem; }
+.lector-campo { display: flex; gap: 8px; }
+.lector-campo input { flex: 1; min-width: 0; min-height: 56px; font-size: 1.3rem; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.lector-conectar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 10px; }
+.lector-conectar label { margin-top: 0; }
+.lector-aviso { padding: 16px 18px; margin: 12px 0; background: var(--warn-bg); color: var(--text); border: 1.5px solid var(--warn); border-radius: 18px; }
+.lector-aviso h2 { margin-top: 0; color: var(--warn); }
+.lector-resumen { margin-top: 10px; }
+.lector-nuevos, .lector-sesion { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.lector-nuevos li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 12px; font-variant-numeric: tabular-nums; }
+.lector-sesion li { border-left: 4px solid var(--border); padding-left: 10px; }
+.lector-sesion-encontrado { border-left-color: var(--accent) !important; }
+.lector-sesion-nuevo, .lector-sesion-sugerido { border-left-color: var(--warn) !important; }
+.lector-sesion-error { border-left-color: var(--danger) !important; }
+
+/* Ficha y árbol genealógico */
+.ficha { padding: 18px; margin: 12px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; }
+.ficha-cabeza { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ficha-cabeza h2 { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.ficha-datos { margin: 2px 0; font-weight: 700; }
+.ficha-ok { color: var(--accent); font-weight: 700; }
+.ficha-acciones { justify-content: flex-start; }
+.ficha-seccion { margin-top: 18px; }
+.ficha-seccion h3, .ficha-seccion h4 { margin: 0 0 8px; }
+.ficha-lista { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
+.ficha-atrasada { color: var(--danger); }
+.arbol { display: grid; gap: 10px; }
+.arbol-fila { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.arbol-padres { padding-inline: 6%; }
+.arbol-fila:last-child { justify-items: center; }
+.arbol-casilla {
+  display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: 8px 12px; text-align: left;
+  font: inherit; color: var(--text); background: var(--bg); border: 1px dashed var(--border); border-radius: 14px;
+}
+.arbol-con-dato { border-style: solid; cursor: pointer; background: var(--surface); }
+.arbol-con-dato:hover { border-color: var(--accent); }
+.arbol-actual { min-width: min(100%, 220px); border: 2px solid var(--accent); background: var(--accent-suave); }
+.arbol-rotulo { font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.arbol-nombre { font-weight: 800; font-variant-numeric: tabular-nums; }
+.arbol-extra { font-size: 0.9rem; color: var(--muted); }
+.arbol-crias { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+
+/* Zona para soltar archivos */
+.zona-archivo {
+  display: grid; justify-items: center; gap: 4px; margin: 8px 0 0; padding: 26px 16px; text-align: center; cursor: pointer;
+  color: var(--text); background: var(--surface); border: 2px dashed var(--border); border-radius: 18px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.zona-archivo svg { color: var(--accent); }
+.zona-archivo:hover, .zona-archivo:focus-within, .zona-archivo-encima { border-color: var(--accent); background: var(--accent-suave); }
+.zona-archivo:focus-within { outline: 3px solid var(--accent-suave); }
+.zona-archivo-titulo { font-size: 1.05rem; font-weight: 800; }
+.zona-archivo-ayuda { color: var(--muted); }
+.zona-archivo-off { opacity: 0.6; cursor: not-allowed; }
+/* Campos de fecha en iPhone: Safari les da un ancho propio y se salían de la pantalla */
+input[type='date'], input[type='datetime-local'], input[type='time'] {
+  display: block; width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left;
+}
+input[type='date']::-webkit-date-and-time-value, input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; }
+.importar-pasos { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 2px; font-weight: 600; }
+.importar-formato { margin-top: 12px; }
+.importar-formato summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }

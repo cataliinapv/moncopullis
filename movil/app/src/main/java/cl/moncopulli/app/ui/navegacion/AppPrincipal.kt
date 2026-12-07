@@ -11,6 +11,8 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +59,7 @@ import cl.moncopulli.app.ui.actividad.ActividadScreen
 import cl.moncopulli.app.ui.inicio.InicioScreen
 import cl.moncopulli.app.ui.animales.AnimalesScreen
 import cl.moncopulli.app.ui.inventario.InventarioScreen
+import cl.moncopulli.app.ui.lector.LectorScreen
 import cl.moncopulli.app.ui.theme.Urgente
 import cl.moncopulli.app.ui.registrar.RegistrarScreen
 
@@ -76,6 +80,24 @@ fun AppPrincipal(
     val actual = Pestana.entries.firstOrNull { p ->
         entrada?.destination?.hierarchy?.any { it.hasRoute(p.ruta::class) } == true
     } ?: Pestana.INICIO
+    val enLector = entrada?.destination?.hasRoute(RutaLector::class) == true
+
+    fun abrirLector(ruta: RutaLector = RutaLector()) {
+        navController.navigate(ruta) {
+            // Una sola pantalla de lector en la pila: la nueva reemplaza a la anterior
+            popUpTo<RutaLector> { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
+    // El bastón leyó mientras se veía otra pantalla: abrir el lector con esa lectura
+    LaunchedEffect(navController) {
+        viewModel.lecturas.collect { lb ->
+            if (navController.currentDestination?.hasRoute(RutaLector::class) != true) {
+                abrirLector(RutaLector(codigo = lb.lectura.texto, dispositivo = lb.dispositivo))
+            }
+        }
+    }
 
     fun irA(p: Pestana) {
         navController.navigate(p.ruta) {
@@ -94,7 +116,7 @@ fun AppPrincipal(
                 // Una línea: con fuente grande se corta con "…" en vez de partir la palabra (DEF-01).
                 title = {
                     Text(
-                        actual.etiqueta,
+                        if (enLector) "Lector de bastón" else actual.etiqueta,
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -108,7 +130,7 @@ fun AppPrincipal(
                 ),
                 actions = {
                     ChipConexion(enLinea, pendientes, onClick = { irA(Pestana.ACTIVIDAD) })
-                    MenuCuenta(perfil) {
+                    MenuCuenta(perfil, onLector = { abrirLector() }) {
                         // Cerrar sesión borra el outbox: si hay algo sin enviar, preguntar antes.
                         if (pendientes + rechazados > 0) confirmandoCierre = true else onCerrarSesion()
                     }
@@ -116,7 +138,22 @@ fun AppPrincipal(
             )
         },
         bottomBar = {
-            BarraInferior(actual, pendientes, rechazados, ::irA)
+            BarraInferior(actual.takeUnless { enLector }, pendientes, rechazados, ::irA)
+        },
+        floatingActionButton = {
+            // Botón translúcido del lector, en todas las pestañas
+            if (!enLector) {
+                FloatingActionButton(
+                    onClick = { abrirLector() },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+                    modifier = Modifier.semantics { contentDescription = "Lector de bastón" },
+                ) {
+                    Icon(painterResource(R.drawable.ic_lector), contentDescription = null)
+                }
+            }
         },
     ) { padding ->
         NavHost(
@@ -125,10 +162,11 @@ fun AppPrincipal(
             modifier = Modifier.padding(padding),
         ) {
             composable<RutaInicio> { InicioScreen() }
-            composable<RutaAnimales> { AnimalesScreen() }
+            composable<RutaAnimales> { AnimalesScreen(onFicha = { abrirLector(RutaLector(animalId = it)) }) }
             composable<RutaRegistrar> { RegistrarScreen() }
             composable<RutaInventario> { InventarioScreen() }
             composable<RutaActividad> { ActividadScreen() }
+            composable<RutaLector> { LectorScreen() }
         }
     }
 
@@ -181,7 +219,7 @@ private fun DialogoCerrarSesion(
 }
 
 @Composable
-internal fun BarraInferior(actual: Pestana, pendientes: Int, rechazados: Int, onElegir: (Pestana) -> Unit) {
+internal fun BarraInferior(actual: Pestana?, pendientes: Int, rechazados: Int, onElegir: (Pestana) -> Unit) {
     // Barra blanca con borde superior sutil; la pestaña activa lleva una pastilla verde claro.
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
@@ -207,6 +245,9 @@ internal fun BarraInferior(actual: Pestana, pendientes: Int, rechazados: Int, on
                         }
                     } else if (p == Pestana.ACTIVIDAD && pendientes + rechazados > 0) {
                         IconoConInsignia(p, pendientes, rechazados)
+                    } else if (p == Pestana.ANIMALES) {
+                        // La vaca es más ancha que alta: un poco más grande para que se lea igual que los otros íconos.
+                        Icon(painterResource(p.icono), contentDescription = null, modifier = Modifier.size(28.dp))
                     } else {
                         Icon(painterResource(p.icono), contentDescription = null)
                     }
@@ -255,7 +296,7 @@ private fun IconoConInsignia(p: Pestana, pendientes: Int, rechazados: Int) {
 }
 
 @Composable
-internal fun MenuCuenta(perfil: Perfil, onCerrarSesion: () -> Unit) {
+internal fun MenuCuenta(perfil: Perfil, onLector: () -> Unit = {}, onCerrarSesion: () -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     val iniciales = (perfil.nombres.take(1) + perfil.apellidos.take(1)).uppercase()
@@ -281,6 +322,14 @@ internal fun MenuCuenta(perfil: Perfil, onCerrarSesion: () -> Unit) {
                 )
             }
             HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("Lector de bastón") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_lector), contentDescription = null) },
+                onClick = {
+                    abierto = false
+                    onLector()
+                },
+            )
             DropdownMenuItem(
                 text = { Text("Abrir panel web") },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_abrir), contentDescription = null) },

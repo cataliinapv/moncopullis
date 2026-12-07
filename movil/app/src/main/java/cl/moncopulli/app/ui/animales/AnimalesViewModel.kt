@@ -35,7 +35,7 @@ data class AnimalesUi(
         get() {
             val q = busqueda.trim()
             return animales.filter { a ->
-                (!soloResguardo || enResguardo(a)) && (q.isEmpty() || a.diio?.contains(q) == true)
+                (!soloResguardo || enResguardo(a)) && (q.isEmpty() || a.diio?.contains(q) == true || a.chip?.contains(q) == true)
             }
         }
 }
@@ -60,8 +60,8 @@ class AnimalesViewModel @Inject constructor(
     fun actualizar() = cargar(deslizando = true)
 
     fun buscar(texto: String) {
-        // DIIO: solo dígitos, máximo 9 (CHECK animal_diio_formato).
-        _ui.update { it.copy(busqueda = texto.filter(Char::isDigit).take(9)) }
+        // DIIO (9 dígitos) o chip (15): solo dígitos.
+        _ui.update { it.copy(busqueda = texto.filter(Char::isDigit).take(15)) }
     }
 
     fun alternarResguardo() {

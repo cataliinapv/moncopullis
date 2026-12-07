@@ -13,4 +13,5 @@ data class AnimalResumen(
     val propietario: String?,        // null = animal propio
     val observaciones: String?,
     val resguardoHasta: OffsetDateTime?,
+    val chip: String? = null,        // chip electrónico (15 dígitos), si tiene
 )

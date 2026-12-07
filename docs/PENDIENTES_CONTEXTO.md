@@ -50,4 +50,4 @@ textos cortos, claros, sin jerga técnica, sin flechas decorativas, sin "relleno
 - Hecho en código (sin publicar): bot nuevo (botones Registrar dosis / Registrar tratamiento), panel (Dosis por aplicar, tiempo real, logo nuevo), app Android (logo + Inter).
 - Hilo C (Exportar a Excel + filtro por persona en Historial): revisado el 07-12-2026, está completo.
 - Revisión final 07-12-2026: migraciones 0021 y 0022 aplicadas; tarea diaria en el bot para que Supabase no se pause (bot/src/mantener.ts, wrangler.toml [triggers]); informe de carga en docs/CARGA_200_USUARIOS.md.
-- Pendiente: publicar panel (cd panel && npm run build && npx wrangler deploy) y bot (cd bot && npx wrangler deploy). Revisar por qué falló el paso "Restaurar" del respaldo del 06-12.
+- Pendiente: publicar panel (cd panel && npm run build && npx wrangler deploy) y bot (cd bot && npx wrangler deploy). Respaldo del 06-12: falsa alarma (una exportación entró entre el dump y el conteo); corregido en respaldo.yml.

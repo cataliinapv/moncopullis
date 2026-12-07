@@ -294,3 +294,12 @@ test('al AUDITOR (puede_registrar false) la consulta del animal no le ofrece bot
   assert.match(enviados[0].texto, /Por aplicar:/);
   assert.deepEqual(datosDe(enviados[0].teclado), []);
 });
+
+test('cuando: "mañana" usa el calendario de Chile también el día del cambio de hora', () => {
+  // El domingo 6 de septiembre de 2026 dura 23 horas (Chile adelanta la hora). El sábado 5 a las 23:30,
+  // "ahora + 24 h" cae el lunes 7 a las 00:30, pero una dosis del domingo 6 sigue siendo "mañana".
+  const sabado = new Date('2026-09-06T03:30:00Z'); // sábado 5, 23:30 en Chile
+  assert.equal(cuando('2026-09-06T14:00:00Z', false, sabado), 'Mañana 11:00'); // domingo 6, 11:00
+  assert.equal(cuando('2026-09-07T03:30:00Z', false, sabado), '07/09 00:30'); // lunes 7, 00:30
+  assert.equal(cuando('2026-09-06T03:45:00Z', false, sabado), 'Hoy 23:45');
+});

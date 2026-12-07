@@ -11,3 +11,7 @@ class_name = "RegistroUpdatesDO"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RegistroUpdatesDO"]
+
+# Consulta diaria a Supabase para que el plan gratis no pause el proyecto (src/mantener.ts). 09:17 en Chile (verano).
+[triggers]
+crons = ["17 12 * * *"]

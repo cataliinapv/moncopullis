@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ErrorCarga, Esqueleto, Insignia } from '../components/Estado'
 import { ResultadoAplicacion, type DosisAplicada } from '../components/ResultadoAplicacion'
 import {
-  agruparDosis, listarDosisAplicadasHoy, listarDosisPorAplicar, momentoDosis, TEXTO_MOMENTO, textoAplicadaPor,
+  agruparDosis, LIMITE_DOSIS, listarDosisAplicadasHoy, listarDosisPorAplicar, momentoDosis, TEXTO_MOMENTO, textoAplicadaPor,
   textoCategoria, textoFechaCorta, textoHora, type DosisDelDia,
 } from '../data/dosis'
 import { useEstadoTiempoReal, useTiempoReal } from '../data/tiempoReal'
@@ -146,6 +146,11 @@ export function Dosis() {
         <Esqueleto filas={3} />
       ) : (
         <>
+          {(pendientes.datos?.length ?? 0) >= LIMITE_DOSIS && (
+            <p role="note" className="advertencia">
+              Hay más de {LIMITE_DOSIS} dosis programadas: aquí se muestran las {LIMITE_DOSIS} más antiguas. Aplica u omite estas para ver el resto.
+            </p>
+          )}
           {g.porAplicar.length === 0 ? (
             <p className="vacio">No quedan dosis por aplicar hoy.</p>
           ) : (

@@ -87,7 +87,9 @@ Muestra cada cambio en una frase, agrupado por día: quién lo hizo, qué cambi�
 
 ## Exportar (ADMIN y AUDITOR)
 
-Elija la tabla y el formato (CSV para Excel o JSON). El sistema guarda quién exportó, cuántas filas y la huella SHA-256 del archivo, que permite comprobar después que no fue modificado.
+Elija qué descargar (Tratamientos y dosis, Inventario, Movimientos de stock, Animales o Historial; el ADMIN además Alertas y Usuarios). Según lo elegido puede filtrar por persona y por fechas (Desde / Hasta). El archivo es un Excel (.xlsx) con columnas en palabras, fechas en hora de Chile y sin códigos internos; en pantalla se ve una vista previa de las primeras filas. Si se llega al máximo de filas, el panel lo avisa: descargue por partes usando las fechas o la persona.
+
+El sistema guarda quién exportó, qué módulo, cuántas filas, los filtros usados y un código de verificación del archivo (huella SHA-256), que permite comprobar después que no fue modificado.
 
 ## Importar (solo ADMIN)
 

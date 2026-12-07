@@ -150,6 +150,10 @@ const RELS_LIBRO = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`
 
+/** Excel no acepta más de 32.767 caracteres por celda (pide "reparar" el archivo): se corta con "…". */
+export const MAX_TEXTO_CELDA = 32_000
+const recortarTexto = (t: string): string => (t.length > MAX_TEXTO_CELDA ? `${t.slice(0, MAX_TEXTO_CELDA)}…` : t)
+
 function celdaXml(ref: string, valor: Celda, tipo: TipoColumna): string {
   if (valor === null || valor === undefined || valor === '') return ''
   if (tipo === 'fecha' || tipo === 'fechaHora' || tipo === 'hora') {
@@ -157,7 +161,7 @@ function celdaXml(ref: string, valor: Celda, tipo: TipoColumna): string {
     if (p) return `<c r="${ref}" s="${ESTILO[tipo]}"><v>${serialExcel(p, tipo)}</v></c>`
   }
   if (typeof valor === 'number' && Number.isFinite(valor)) return `<c r="${ref}"><v>${valor}</v></c>`
-  const texto = escaparXml(valor instanceof Date ? textoCelda(valor, 'fechaHora') : String(valor))
+  const texto = escaparXml(recortarTexto(valor instanceof Date ? textoCelda(valor, 'fechaHora') : String(valor)))
   return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${texto}</t></is></c>`
 }
 

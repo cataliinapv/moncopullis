@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { anchoColumna, escaparXml, generarXlsx, letraColumna, nombreHoja, textoCelda } from './xlsx'
+import { anchoColumna, escaparXml, generarXlsx, letraColumna, MAX_TEXTO_CELDA, nombreHoja, textoCelda } from './xlsx'
 
 const hoja = {
   nombre: 'Tratamientos y dosis',
@@ -102,5 +102,16 @@ describe('utilidades', () => {
     expect(textoCelda('2027-01-31', 'fecha')).toBe('31-01-2027')
     expect(textoCelda(5.5, 'numero')).toBe('5,5')
     expect(textoCelda(null, 'texto')).toBe('')
+  })
+})
+
+describe('textos muy largos', () => {
+  it('corta las celdas sobre el máximo de Excel (32.767) con "…"', () => {
+    const largo = 'a'.repeat(40_000)
+    const hoja = abrir(generarXlsx({ nombre: 'H', columnas: [{ titulo: 'Cambios', tipo: 'texto' }], filas: [[largo]] }))['xl/worksheets/sheet1.xml']
+    const texto = /<c r="A2" t="inlineStr"><is><t xml:space="preserve">([^<]*)<\/t>/.exec(hoja)?.[1] ?? ''
+    expect(texto.length).toBe(MAX_TEXTO_CELDA + 1)
+    expect(texto.endsWith('…')).toBe(true)
+    expect(texto.length).toBeLessThanOrEqual(32_767)
   })
 })

@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/webhook.test.ts test/importar.test.ts test/cabeceras.test.ts test/bot.test.ts test/dosis.test.ts"
+    "test": "node --test test/webhook.test.ts test/importar.test.ts test/cabeceras.test.ts test/bot.test.ts test/dosis.test.ts test/mantener.test.ts"
   }
 }

@@ -1,6 +1,6 @@
 import { getSupabase } from '../lib/supabase'
 import { CATEGORIAS, etiqueta } from '../lib/etiquetas'
-import { comprobar } from './base'
+import { comprobar, comprobarConteo } from './base'
 import type { Dosis } from './tipos'
 
 /** Días hacia adelante que se muestran como "Próximas" en la pantalla de dosis. */
@@ -200,6 +200,21 @@ function aDosisDelDia(f: FilaDia, nombres: Map<number, string>): DosisDelDia {
   }
 }
 
+/** Máximo de dosis que trae la pantalla "Dosis por aplicar"; si se llega, la pantalla lo avisa. */
+export const LIMITE_DOSIS = 500
+
+/** Cuántas dosis atrasadas o de hoy faltan por aplicar. Cuenta en el servidor: no descarga las filas. */
+export async function contarDosisPorAplicar(ahora: Date = new Date()): Promise<number> {
+  const manana = new Date(inicioDelDia(ahora).getTime() + MS_DIA)
+  const res = await getSupabase()
+    .from('dosis')
+    .select('id, tratamiento:tratamiento_id!inner(fecha_anulacion)', { count: 'exact', head: true })
+    .eq('estado', 'PROGRAMADA')
+    .is('tratamiento.fecha_anulacion', null)
+    .lt('fecha_programada', manana.toISOString())
+  return comprobarConteo(res)
+}
+
 /** Programadas de tratamientos vigentes: atrasadas, de hoy y de los próximos días. */
 export async function listarDosisPorAplicar(ahora: Date = new Date()): Promise<DosisDelDia[]> {
   const hasta = new Date(inicioDelDia(ahora).getTime() + (1 + DIAS_PROXIMAS) * MS_DIA)
@@ -210,7 +225,7 @@ export async function listarDosisPorAplicar(ahora: Date = new Date()): Promise<D
     .is('tratamiento.fecha_anulacion', null)
     .lt('fecha_programada', hasta.toISOString())
     .order('fecha_programada')
-    .limit(500)
+    .limit(LIMITE_DOSIS)
   const filas = comprobar(res) as unknown as FilaDia[]
   return filas.map((f) => aDosisDelDia(f, new Map()))
 }

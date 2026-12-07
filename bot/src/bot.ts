@@ -74,7 +74,9 @@ const soloDia = (iso: string): string => partes(iso).dia;
 export function cuando(iso: string, atrasada: boolean, ahora: Date): string {
   const p = partes(iso);
   const hoy = partes(ahora).clave;
-  const manana = partes(new Date(ahora.getTime() + 24 * 3600 * 1000)).clave;
+  // Día siguiente en el calendario de Chile (no "ahora + 24 h": los días de cambio de hora duran 23 o 25 horas)
+  const [a, m, d] = hoy.split('-').map(Number);
+  const manana = new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10);
   const dia = p.clave === hoy ? `hoy ${p.hora}` : p.clave === manana ? `mañana ${p.hora}` : `${p.dia} ${p.hora}`;
   return atrasada ? `Atrasada, ${dia}` : dia.charAt(0).toUpperCase() + dia.slice(1);
 }

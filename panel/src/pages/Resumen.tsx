@@ -13,7 +13,7 @@ import {
   listarMedicamentos,
   listarTratamientos,
 } from '../data/consultas'
-import { agruparDosis, listarDosisAplicadasHoy, listarDosisPorAplicar, textoAplicadaPor } from '../data/dosis'
+import { contarDosisPorAplicar, listarDosisAplicadasHoy, textoAplicadaPor } from '../data/dosis'
 import { useTiempoReal, type Tabla } from '../data/tiempoReal'
 import { useConsulta } from '../data/useConsulta'
 import { formatoFecha, formatoFechaHora, formatoNumero, textoDiio } from '../lib/formato'
@@ -32,10 +32,6 @@ const IC = {
   dosis: 'M8 12.5l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
 }
 
-/** Dosis atrasadas y de hoy que siguen sin aplicar (las mismas de la pantalla Dosis por aplicar). */
-async function contarDosisPorAplicar(): Promise<number> {
-  return agruparDosis(await listarDosisPorAplicar()).porAplicar.length
-}
 
 function Trazo({ d }: { d: string }) {
   return (
@@ -238,7 +234,7 @@ export function Resumen() {
           <Cifra
             titulo="Dosis por aplicar"
             a="/dosis"
-            cargar={contarDosisPorAplicar}
+            cargar={() => contarDosisPorAplicar()}
             icono={IC.dosis}
             tablas={['dosis', 'tratamiento']}
           />

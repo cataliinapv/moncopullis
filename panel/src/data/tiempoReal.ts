@@ -38,6 +38,8 @@ export function esperaReintento(intento: number): number {
 
 export const RESPALDO_MS = 20_000
 const AGRUPAR_MS = 350
+/** Espera extra al azar (0 a 3 s) para que cientos de pantallas no consulten todas en el mismo instante. */
+export const DISPERSION_MS = 3_000
 
 interface Oyente {
   tablas: ReadonlySet<string>
@@ -151,7 +153,7 @@ export function useTiempoReal(tablas: readonly Tabla[], recargar: () => void) {
       tablas: new Set(clave.split(',')),
       avisar: () => {
         window.clearTimeout(espera)
-        espera = window.setTimeout(() => ultima.current(), AGRUPAR_MS)
+        espera = window.setTimeout(() => ultima.current(), AGRUPAR_MS + Math.random() * DISPERSION_MS)
       },
     }
     oyentes.add(oyente)

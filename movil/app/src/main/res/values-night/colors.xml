@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modo oscuro: mismos valores que ColoresOscuros en ui/theme/Color.kt. -->
+    <color name="principal">#FF8FD4A9</color>
+    <color name="fondo">#FF0F1210</color>
+</resources>

@@ -4,23 +4,19 @@ import cl.moncopulli.app.data.inventario.LoteStock
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import cl.moncopulli.app.R
 import cl.moncopulli.app.ui.comun.Insignia
 import cl.moncopulli.app.ui.comun.TarjetaMonco
 import cl.moncopulli.app.ui.theme.Info
 import cl.moncopulli.app.ui.theme.InfoFondo
-import cl.moncopulli.app.ui.theme.Principal
-import cl.moncopulli.app.ui.theme.PrincipalClaro
-import cl.moncopulli.app.ui.theme.PrincipalOscuro
-import cl.moncopulli.app.ui.theme.SobrePrincipal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,13 +52,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -188,18 +180,11 @@ fun InicioScreen(
 /** Misma regla que el servidor (0005). La usan la tarjeta y el resumen, para que siempre coincidan. */
 internal fun DosisDelDia.atrasada(ahora: OffsetDateTime) = fechaProgramada.isBefore(ahora)
 
-/** "5 por aplicar · 2 atrasadas": el total incluye las atrasadas, que van en rojo. */
-private fun resumenDosis(total: Int, atrasadas: Int): AnnotatedString = buildAnnotatedString {
-    append("$total por aplicar")
-    if (atrasadas > 0) {
-        append(" · ")
-        withStyle(SpanStyle(color = Urgente)) {
-            append(if (atrasadas == 1) "1 atrasada" else "$atrasadas atrasadas")
-        }
-    }
-}
 
-/** Encabezado verde con la fecha y los contadores del día (rediseño). */
+/**
+ * Encabezado con la fecha y los contadores del día. Fondo de tarjeta con borde (no verde): se lee mejor al sol
+ * y funciona igual en modo oscuro. El verde queda solo en la palabra "Hoy".
+ */
 @Composable
 internal fun ResumenDia(fecha: String, total: Int, atrasadas: Int, cargando: Boolean) {
     Column(
@@ -207,14 +192,15 @@ internal fun ResumenDia(fecha: String, total: Int, atrasadas: Int, cargando: Boo
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(listOf(Principal, PrincipalOscuro)))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large)
             .padding(20.dp),
     ) {
-        Text("Hoy", style = MaterialTheme.typography.labelLarge, color = PrincipalClaro)
+        Text("Hoy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(
             fecha.replaceFirstChar { it.uppercase() },
             style = MaterialTheme.typography.titleLarge,
-            color = SobrePrincipal,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Contador(if (cargando) "–" else "$total", "por aplicar", Modifier.weight(1f))
@@ -229,12 +215,12 @@ private fun Contador(valor: String, etiqueta: String, modifier: Modifier = Modif
     Column(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(if (alerta) UrgenteFondo else SobrePrincipal.copy(alpha = 0.12f))
+            .background(if (alerta) UrgenteFondo else MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Text(valor, style = MaterialTheme.typography.headlineMedium, color = if (alerta) Urgente else SobrePrincipal)
+        Text(valor, style = MaterialTheme.typography.headlineMedium, color = if (alerta) Urgente else MaterialTheme.colorScheme.onSurface)
         Text(etiqueta, style = MaterialTheme.typography.labelMedium,
-            color = if (alerta) Urgente else SobrePrincipal.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = if (alerta) Urgente else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

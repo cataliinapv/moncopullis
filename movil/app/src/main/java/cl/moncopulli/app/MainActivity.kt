@@ -18,10 +18,10 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Íconos oscuros en las barras del sistema aunque el teléfono esté en modo oscuro (la app es solo clara).
+        // Íconos de las barras del sistema según el modo del teléfono: oscuros de día, claros de noche.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(ColorAndroid.TRANSPARENT, ColorAndroid.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(ColorAndroid.TRANSPARENT, ColorAndroid.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(ColorAndroid.TRANSPARENT, ColorAndroid.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(ColorAndroid.TRANSPARENT, ColorAndroid.TRANSPARENT),
         )
         setContent {
             MoncopulliTheme {

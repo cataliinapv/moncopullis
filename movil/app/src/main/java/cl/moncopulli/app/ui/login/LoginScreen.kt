@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.Brush
 import cl.moncopulli.app.ui.comun.TarjetaMonco
 import cl.moncopulli.app.ui.comun.formaCampo
-import cl.moncopulli.app.ui.theme.Principal
-import cl.moncopulli.app.ui.theme.PrincipalOscuro
+import cl.moncopulli.app.ui.theme.MarcaVerde
+import cl.moncopulli.app.ui.theme.MarcaVerdeOscuro
+import cl.moncopulli.app.ui.theme.SobreMarca
 import cl.moncopulli.app.ui.theme.SobrePrincipal
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +69,7 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.verticalGradient(listOf(Principal, PrincipalOscuro)),
+                    Brush.verticalGradient(listOf(MarcaVerde, MarcaVerdeOscuro)),
                     RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
                 )
                 .statusBarsPadding()
@@ -76,11 +77,11 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             LogoMoncopulli(Modifier.padding(bottom = 16.dp))
-            Text("Moncopulli", style = MaterialTheme.typography.headlineLarge, color = SobrePrincipal)
+            Text("Moncopulli", style = MaterialTheme.typography.headlineLarge, color = SobreMarca)
             Text(
                 "Medicamentos y tratamientos en terreno",
                 style = MaterialTheme.typography.bodyMedium,
-                color = SobrePrincipal.copy(alpha = 0.85f),
+                color = SobreMarca,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp),
             )

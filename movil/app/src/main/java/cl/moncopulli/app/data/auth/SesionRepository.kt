@@ -1,5 +1,6 @@
 package cl.moncopulli.app.data.auth
 
+import android.util.Log
 import cl.moncopulli.app.data.cache.CacheDao
 import cl.moncopulli.app.data.cache.CacheEntity
 import cl.moncopulli.app.data.cache.JSON_CACHE
@@ -11,12 +12,15 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.postgrest.query.Columns
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -40,6 +44,14 @@ class SesionRepository @Inject constructor(
         supabase.auth.signInWith(Email) {
             email = correo
             password = clave
+        }
+        // Anota el último acceso (0023). Es solo informativo: si falla, el inicio de sesión sigue igual.
+        try {
+            supabase.postgrest.rpc("fn_registrar_acceso", JsonObject(emptyMap()))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("MoncopulliSesion", "No se pudo anotar el último acceso", e)
         }
     }
 

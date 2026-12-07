@@ -14,4 +14,5 @@ data class NuevoRegistro(
     val fecha: OffsetDateTime?,   // null = ahora
     val motivo: String?,
     val observaciones: String?,
+    val loteId: Long? = null,     // null = el servidor usa el lote vigente que vence primero (0023)
 )

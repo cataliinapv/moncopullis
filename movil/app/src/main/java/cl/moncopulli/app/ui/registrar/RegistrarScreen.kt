@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.moncopulli.app.data.inventario.MedicamentoStock
+import cl.moncopulli.app.ui.comun.AvisoFechaAplicacion
 import cl.moncopulli.app.ui.comun.CampoFechaHora
+import cl.moncopulli.app.ui.comun.SelectorLote
 import cl.moncopulli.app.ui.comun.LOCALE_CHILE
 import cl.moncopulli.app.ui.comun.cantidadConUnidad
 import cl.moncopulli.app.ui.comun.etiquetaCategoria
@@ -134,6 +136,10 @@ fun RegistrarScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            ui.medicamento?.let { m ->
+                SelectorLote(lotes = ui.lotes, elegido = ui.loteId, unidad = m.unidad, enabled = habilitado, onElegir = viewModel::elegirLote)
+            }
+
             OutlinedTextField(
                 value = ui.indicadoPor,
                 onValueChange = viewModel::cambiarIndicadoPor,
@@ -150,6 +156,12 @@ fun RegistrarScreen(
             )
 
             CampoFechaHora(valor = ui.fecha, onCambio = viewModel::cambiarFecha, enabled = habilitado)
+            AvisoFechaAplicacion(
+                fecha = ui.fecha,
+                confirmada = ui.fechaConfirmada,
+                enabled = habilitado,
+                onConfirmar = viewModel::confirmarFecha,
+            )
 
             OutlinedTextField(
                 value = ui.motivo,

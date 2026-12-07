@@ -70,15 +70,15 @@ class EnviosRepository @Inject constructor(
      * now()); para la cola se fija la hora de ESTE momento: si se enviara null, el servidor usaría la
      * hora de la sincronización y el resguardo de leche quedaría mal calculado.
      */
-    suspend fun aplicarDosis(dosis: DosisDelDia, fecha: OffsetDateTime?, resumen: String): ResultadoEnvio {
+    suspend fun aplicarDosis(dosis: DosisDelDia, fecha: OffsetDateTime?, resumen: String, loteId: Long? = null): ResultadoEnvio {
         val momento = fechaAplicacionParaCola(fecha, OffsetDateTime.now(ZONA_CHILE))
         return escribir(
             tipo = TipoEnvio.APLICAR_DOSIS,
             id = UUID.randomUUID().toString(),
             dosisId = dosis.id,
             resumen = resumen,
-            paramsDirecto = dosisRepo.paramsAplicar(dosis.id, fecha),
-            paramsCola = dosisRepo.paramsAplicar(dosis.id, momento),
+            paramsDirecto = dosisRepo.paramsAplicar(dosis.id, fecha, loteId),
+            paramsCola = dosisRepo.paramsAplicar(dosis.id, momento, loteId),
         )
     }
 

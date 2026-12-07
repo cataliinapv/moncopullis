@@ -66,10 +66,11 @@ class DosisRepository @Inject constructor(
 
     /**
      * Parámetros de fn_app_aplicar_dosis. [fecha] = null → now() en el servidor; si no, la hora
-     * elegida (el servidor rechaza fechas más de 5 min en el futuro). El lote lo elige el servidor (FEFO).
+     * elegida (el servidor rechaza fechas más de 5 min en el futuro o más de 7 días atrás).
+     * [loteId] = null → el servidor usa el lote vigente que vence primero (FEFO).
      */
-    fun paramsAplicar(dosisId: Long, fecha: OffsetDateTime?): JsonObject =
-        parametrosAplicarDosis(dosisId, fecha)
+    fun paramsAplicar(dosisId: Long, fecha: OffsetDateTime?, loteId: Long? = null): JsonObject =
+        parametrosAplicarDosis(dosisId, fecha, loteId)
 
     /**
      * Parámetros de fn_app_registrar_aplicacion (registro en terreno). Idempotente por p_uuid: si el
@@ -112,7 +113,7 @@ class DosisRepository @Inject constructor(
         // medicamento:medicamento_id(...) igual que el panel (dosis también apunta a medicamento vía lote).
         // !inner: sin él, el filtro sobre tratamiento no descarta la dosis, solo deja tratamiento en null.
         val COLUMNAS = """
-            id, cantidad, fecha_programada,
+            id, cantidad, fecha_programada, medicamento_id,
             medicamento:medicamento_id(nombre_comercial, unidad_base),
             tratamiento:tratamiento_id!inner(animal:animal_id(id, diio, categoria))
         """.trimIndent()
@@ -133,6 +134,8 @@ private data class DosisFila(
     val id: Long,
     val cantidad: Double,
     @SerialName("fecha_programada") val fechaProgramada: String,
+    // Con valor por defecto: la caché guardada antes de la 0023 no lo trae
+    @SerialName("medicamento_id") val medicamentoId: Long = 0,
     val medicamento: MedicamentoFila,
     val tratamiento: TratamientoFila,
 )
@@ -158,4 +161,5 @@ private fun DosisFila.aModelo() = DosisDelDia(
     animalId = tratamiento.animal.id,
     diio = tratamiento.animal.diio,
     categoria = tratamiento.animal.categoria,
+    medicamentoId = medicamentoId,
 )

@@ -58,9 +58,14 @@ El stock no se escribe a mano: cambia solo con entradas, ajustes y dosis aplicad
 **Aplicar una dosis**
 1. Pulse el tratamiento → en la dosis, **Aplicar**.
 2. Elija el lote. Solo aparecen lotes vigentes con stock suficiente.
-3. Confirme. El stock se descuenta y, si el medicamento tiene resguardo, aparece el aviso **"No entregar leche hasta…"**.
+3. Revise la fecha. Si no es de hoy, el sistema avisa que el resguardo de leche se contará desde esa fecha y pide marcar **«Sí, la dosis se aplicó el …»**. No se aceptan fechas de más de 7 días atrás; solo el ADMIN puede registrarlas, escribiendo el motivo.
+4. Confirme. El stock se descuenta y, si el medicamento tiene resguardo, aparece el aviso **"No entregar leche hasta…"**.
 
-Si una dosis no se aplicó, use **Omitir** y escriba el motivo. El ADMIN puede **Anular** un tratamiento registrado por error; el stock de las dosis aplicadas vuelve al lote.
+Si una dosis no se aplicó, use **Omitir** y escriba el motivo.
+
+**Anular un tratamiento (solo ADMIN).** Si ya tenía dosis aplicadas, el sistema pregunta si el medicamento se le puso al animal:
+- **No, fue un registro equivocado:** las dosis vuelven al stock y se quita el resguardo de leche.
+- **Sí, se aplicó, pero el registro tiene un error:** el stock no vuelve y el resguardo de leche sigue vigente. Use esta opción si va a registrar el tratamiento de nuevo con los datos correctos.
 
 ## Alertas
 
@@ -111,9 +116,11 @@ Sirve para traer datos de otro sistema. Pulse **Importar**, elija el archivo JSO
 1. En el panel toque sus iniciales arriba a la derecha y pulse **Vincular Telegram**.
 2. Abra @moncopulli_registro_bot en Telegram y envíe el mensaje que muestra el panel: `/vincular su-correo código`.
 
-**Registrar una dosis:** escriba lo que aplicó, por ejemplo «apliqué 5 ml de oxitetraciclina a la 123456789». El bot muestra el animal, el medicamento, la cantidad, el lote y el resguardo de leche. Nada se guarda hasta que pulse **Confirmar**. Si algo está mal, pulse **Cancelar** y escríbalo de nuevo.
+**Registrar una dosis:** escriba lo que aplicó, por ejemplo «apliqué 5 ml de oxitetraciclina a la 123456789». El bot muestra el animal, el medicamento, la cantidad, el lote y el resguardo de leche. Nada se guarda hasta que pulse **Confirmar**. Si hay más de un lote vigente, en vez de **Confirmar** aparece un botón por lote: toque el del frasco que usó y queda guardado. Si algo está mal, pulse **Cancelar** y escríbalo de nuevo.
 
 **Cambiar de cuenta de Telegram:** toque sus iniciales → **Desvincular Telegram** y confirme. Los registros que no alcanzó a confirmar se cancelan. Después puede vincular otra cuenta con un código nuevo. Si perdió el teléfono, el ADMIN puede desvincularlo desde Personas y proveedores → Usuarios.
+
+El bot solo responde en chat privado: si lo agregan a un grupo, no muestra datos.
 
 **Consultas:** `/stock` (medicamentos bajo el mínimo), `/animal DIIO` (últimas dosis), `/resguardo DIIO` (si puede entregar leche) y `/ayuda`.
 

@@ -191,9 +191,9 @@ BEGIN
 
   -- S12: permisos: anon llama a las funciones nuevas (las protege la clave); la utilidad interna no se expone
   IF NOT has_function_privilege('anon', 'fn_bot_dosis_pendientes(text, bigint)', 'EXECUTE')
-     OR NOT has_function_privilege('anon', 'fn_bot_aplicar_dosis(text, bigint, bigint)', 'EXECUTE')
+     OR NOT has_function_privilege('anon', 'fn_bot_aplicar_dosis(text, bigint, bigint, bigint)', 'EXECUTE')
      OR NOT has_function_privilege('anon', 'fn_bot_animal(text, bigint, text)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'fn_bot_aplicar_dosis(text, bigint, bigint)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'fn_bot_aplicar_dosis(text, bigint, bigint, bigint)', 'EXECUTE')
      OR has_function_privilege('anon', 'fn_bot_usuario_operador(bigint)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'fn_bot_usuario_operador(bigint)', 'EXECUTE')
      OR has_function_privilege('anon', 'fn_bot_usuario_vinculado(bigint)', 'EXECUTE') THEN

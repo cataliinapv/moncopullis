@@ -7,6 +7,7 @@ import type { Dosis, Tratamiento } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
 import { ResultadoAplicacion, type DosisAplicada } from '../components/ResultadoAplicacion'
 import { FormAplicar } from '../formularios/FormAplicar'
+import { FormAnular } from '../formularios/FormAnular'
 import { FormMotivo } from '../formularios/FormMotivo'
 import { ESTADOS_DOSIS, etiqueta, textoResguardo } from '../lib/etiquetas'
 import { formatoFechaHora, formatoNumero, textoDiio } from '../lib/formato'
@@ -20,7 +21,8 @@ const TONO: Record<string, 'ok' | 'alerta' | 'error' | 'neutro'> = {
 
 /** El resguardo vigente más lejano entre las dosis, o null si ninguno rige. */
 export function resguardoVigente(dosis: Dosis[], ahora: Date = new Date()): string | null {
-  const vigentes = dosis.filter((d) => textoResguardo(d.fin_resguardo_leche, ahora) !== null)
+  // Solo las aplicadas: una dosis anulada conserva su fecha de resguardo, pero ya no cuenta (igual que el bot y la app)
+  const vigentes = dosis.filter((d) => d.estado === 'APLICADA' && textoResguardo(d.fin_resguardo_leche, ahora) !== null)
   if (vigentes.length === 0) return null
   const ultimo = vigentes.reduce((a, b) => (new Date(a.fin_resguardo_leche as string) > new Date(b.fin_resguardo_leche as string) ? a : b))
   return textoResguardo(ultimo.fin_resguardo_leche, ahora)
@@ -65,7 +67,7 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
     { titulo: 'Programada', render: (d) => formatoFechaHora(d.fecha_programada) },
     { titulo: 'Estado', render: (d) => <Insignia tono={TONO[d.estado] ?? 'neutro'}>{etiqueta(ESTADOS_DOSIS, d.estado)}</Insignia> },
     { titulo: 'Aplicación', render: (d) => textoAplicacion(d) },
-    { titulo: 'Resguardo de leche', render: (d) => textoResguardo(d.fin_resguardo_leche)?.replace('No entregar leche hasta ', 'Hasta ') ?? '—' },
+    { titulo: 'Resguardo de leche', render: (d) => (d.estado === 'APLICADA' ? textoResguardo(d.fin_resguardo_leche)?.replace('No entregar leche hasta ', 'Hasta ') : null) ?? '—' },
   ]
   if (editable) {
     columnas.push({
@@ -102,7 +104,7 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
           Anulado el {formatoFechaHora(trat.fecha_anulacion)}: {trat.motivo_anulacion ?? 'sin motivo'}.
         </p>
       )}
-      {q.datos && !anulado && resguardoVigente(q.datos) && (
+      {q.datos && resguardoVigente(q.datos) && (
         <p role="note" className="advertencia advertencia-fuerte">{resguardoVigente(q.datos)}.</p>
       )}
       <Vista q={q} mensajeVacio="Este tratamiento no tiene dosis." filasEsqueleto={3}>
@@ -141,16 +143,9 @@ export const DetalleTratamiento = forwardRef<HTMLElement, Props>(function Detall
         />
       )}
       {accion?.tipo === 'anular' && (
-        <FormMotivo
-          titulo="Anular tratamiento"
-          etiqueta="Motivo de la anulación"
-          textoEnviar="Anular tratamiento"
-          exito="Tratamiento anulado."
-          peligro
-          advertencia="Las dosis aplicadas se devuelven al stock de su lote y las pendientes quedan anuladas. No se puede deshacer."
-          rpc="fn_anular_tratamiento"
-          parametroTexto="p_motivo"
-          params={{ p_id: trat.id }}
+        <FormAnular
+          tratamientoId={trat.id}
+          aplicadas={(q.datos ?? []).filter((d) => d.estado === 'APLICADA').length}
           onCerrar={cerrar}
           alExito={alExito}
         />

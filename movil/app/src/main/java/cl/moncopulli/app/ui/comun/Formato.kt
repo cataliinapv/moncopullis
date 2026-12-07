@@ -48,6 +48,11 @@ fun fechaHoraCortaChile(f: OffsetDateTime): String = f.atZoneSameInstant(ZONA_CH
 
 fun fechaCorta(dia: LocalDate): String = dia.format(FECHA_CORTA)
 
+private val FECHA_HORA_CON_ANO = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm", LOCALE_CHILE)
+
+/** "06-12-2026 18:30": con año, para que se note si se eligió el año equivocado. */
+fun fechaHoraConAnoChile(f: OffsetDateTime): String = f.atZoneSameInstant(ZONA_CHILE).format(FECHA_HORA_CON_ANO)
+
 fun etiquetaEstadoProductivo(estado: String): String = when (estado) {
     "LACTANCIA" -> "Lactancia"
     "SECA" -> "Seca"

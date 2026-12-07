@@ -1,5 +1,8 @@
 package cl.moncopulli.app.ui.inicio
 
+import cl.moncopulli.app.data.inventario.LoteStock
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -66,7 +69,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.moncopulli.app.data.ZONA_CHILE
 import cl.moncopulli.app.data.dosis.DosisDelDia
 import cl.moncopulli.app.ui.comun.AvisoLista
+import cl.moncopulli.app.ui.comun.AvisoFechaAplicacion
 import cl.moncopulli.app.ui.comun.CampoFechaHora
+import cl.moncopulli.app.ui.comun.SelectorLote
 import cl.moncopulli.app.ui.comun.cantidadConUnidad
 import cl.moncopulli.app.ui.comun.diaCortoChile
 import cl.moncopulli.app.ui.comun.etiquetaCategoria
@@ -157,6 +162,11 @@ fun InicioScreen(
                 d = a.dosis,
                 fecha = ui.fechaAplicacion,
                 onCambiarFecha = viewModel::elegirFechaAplicacion,
+                fechaConfirmada = ui.fechaConfirmada,
+                onConfirmarFecha = viewModel::confirmarFecha,
+                lotes = ui.lotesAccion,
+                loteElegido = ui.loteElegido,
+                onElegirLote = viewModel::elegirLote,
                 enviando = ui.enviando,
                 error = ui.errorAccion,
                 reintentable = ui.errorAccionReintentable,
@@ -314,6 +324,11 @@ private fun DialogoAplicar(
     d: DosisDelDia,
     fecha: OffsetDateTime?,
     onCambiarFecha: (OffsetDateTime?) -> Unit,
+    fechaConfirmada: Boolean,
+    onConfirmarFecha: (Boolean) -> Unit,
+    lotes: List<LoteStock>,
+    loteElegido: Long?,
+    onElegirLote: (Long) -> Unit,
     enviando: Boolean,
     error: String?,
     reintentable: Boolean,
@@ -324,15 +339,21 @@ private fun DialogoAplicar(
         onDismissRequest = onCancelar,
         title = { Text("Aplicar dosis") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Con la elección de lote y el aviso de fecha puede no caber: el contenido se desplaza.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${d.medicamento} · ${cantidadConUnidad(d.cantidad, d.unidad)}")
                 Text("Animal: ${d.diio ?: "Sin DIIO"}")
                 CampoFechaHora(valor = fecha, onCambio = onCambiarFecha, enabled = !enviando)
-                Text(
-                    "Se descuenta del lote vigente que vence primero.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                AvisoFechaAplicacion(fecha = fecha, confirmada = fechaConfirmada, enabled = !enviando, onConfirmar = onConfirmarFecha)
+                if (lotes.size > 1) {
+                    SelectorLote(lotes = lotes, elegido = loteElegido, unidad = d.unidad, enabled = !enviando, onElegir = onElegirLote)
+                } else {
+                    Text(
+                        "Se descuenta del lote vigente que vence primero.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 error?.let { Text(it, color = Urgente) }
             }
         },

@@ -214,12 +214,12 @@ BEGIN
   END IF;
 
   -- M15: permisos de ejecución: anon no, authenticated sí, la utilidad interna nadie
-  IF has_function_privilege('anon', 'fn_app_registrar_aplicacion(uuid, text, bigint, numeric, text, timestamptz, text, text)', 'EXECUTE')
-     OR has_function_privilege('anon', 'fn_app_aplicar_dosis(bigint, timestamptz)', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'fn_app_registrar_aplicacion(uuid, text, bigint, numeric, text, timestamptz, text, text, bigint)', 'EXECUTE')
+     OR has_function_privilege('anon', 'fn_app_aplicar_dosis(bigint, timestamptz, bigint)', 'EXECUTE') THEN
     RAISE EXCEPTION 'M15 FALLA: anon puede ejecutar las funciones de la app';
   END IF;
-  IF NOT has_function_privilege('authenticated', 'fn_app_registrar_aplicacion(uuid, text, bigint, numeric, text, timestamptz, text, text)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'fn_app_aplicar_dosis(bigint, timestamptz)', 'EXECUTE') THEN
+  IF NOT has_function_privilege('authenticated', 'fn_app_registrar_aplicacion(uuid, text, bigint, numeric, text, timestamptz, text, text, bigint)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'fn_app_aplicar_dosis(bigint, timestamptz, bigint)', 'EXECUTE') THEN
     RAISE EXCEPTION 'M15 FALLA: authenticated no puede ejecutar las funciones de la app';
   END IF;
   IF has_function_privilege('authenticated', 'fn_app_resumen_dosis(text, bigint)', 'EXECUTE') THEN

@@ -12,4 +12,5 @@ data class DosisDelDia(
     val animalId: Long,
     val diio: String?,         // animal.diio admite null
     val categoria: String,
+    val medicamentoId: Long = 0, // para ofrecer los lotes (0023); 0 en cachés anteriores = sin elección
 )

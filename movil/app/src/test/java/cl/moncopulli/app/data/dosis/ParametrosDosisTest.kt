@@ -78,4 +78,16 @@ class ParametrosDosisTest {
         assertEquals(ahora, fechaAplicacionParaCola(null, ahora))
         assertEquals(fecha, fechaAplicacionParaCola(fecha, ahora))
     }
+
+    @Test
+    fun loteElegidoSoloSeEnviaSiHay() {
+        assertNull(parametrosAplicarDosis(42L, null)["p_lote_id"])
+        assertEquals("9", parametrosAplicarDosis(42L, null, 9L)["p_lote_id"]?.jsonPrimitive?.content)
+        val registro = NuevoRegistro(
+            uuid = UUID.randomUUID(), diio = "123456789", medicamentoId = 7L, cantidad = BigDecimal("2"),
+            indicadoPor = "Dra. Soto", fecha = null, motivo = null, observaciones = null,
+        )
+        assertNull(parametrosRegistrarAplicacion(registro)["p_lote_id"])
+        assertEquals("9", parametrosRegistrarAplicacion(registro.copy(loteId = 9L))["p_lote_id"]?.jsonPrimitive?.content)
+    }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CampoSelect, CampoTexto } from '../components/Campos'
+import { useSesion } from '../auth/SesionProvider'
+import { CampoArea, CampoCasilla, CampoSelect, CampoTexto } from '../components/Campos'
 import { Dialogo } from '../components/Dialogo'
 import { ErrorCarga, Esqueleto } from '../components/Estado'
 import { FormularioDialogo } from '../components/FormularioDialogo'
@@ -7,8 +8,9 @@ import { listarLotes } from '../data/consultas'
 import { ejecutar } from '../data/ejecutar'
 import type { Dosis, Lote } from '../data/tipos'
 import { useConsulta } from '../data/useConsulta'
-import { aValorLocal, localAISO } from '../lib/dosis'
-import { formatoFecha, formatoNumero } from '../lib/formato'
+import { DIAS_ATRAS_MAX, aValorLocal, localAISO, revisarFechaAplicacion } from '../lib/dosis'
+import { formatoFecha, formatoFechaHora, formatoNumero } from '../lib/formato'
+import { esAdmin } from '../lib/permisos'
 import { estadoVencimiento } from '../lib/vencimiento'
 import type { PropsForm } from './base'
 
@@ -24,13 +26,23 @@ export function lotesAplicables(lotes: Lote[], cantidad: number): Lote[] {
 function CuerpoAplicar({ dosis, lotes, onCerrar, alExito }: Props & { lotes: Lote[] }) {
   const [loteId, setLoteId] = useState('')
   const [fecha, setFecha] = useState(aValorLocal(new Date()))
+  const [fechaConfirmada, setFechaConfirmada] = useState(false)
+  const [motivoFecha, setMotivoFecha] = useState('')
+  const admin = esAdmin(useSesion().perfil?.rol)
   const unidad = dosis.medicamento?.unidad_base ?? ''
+  const iso = localAISO(fecha)
+  const revision = iso ? revisarFechaAplicacion(new Date(iso), new Date()) : null
 
   function validar(): string | null {
     if (!loteId) return 'Elige el lote.'
-    const iso = localAISO(fecha)
-    if (!iso) return 'Indica la fecha y hora de aplicación.'
-    return new Date(iso).getTime() > Date.now() + 5 * 60_000 ? 'La fecha de aplicación no puede ser futura.' : null
+    if (!iso || !revision) return 'Indica la fecha y hora de aplicación.'
+    if (revision === 'futura') return 'La fecha de aplicación no puede ser futura.'
+    if (revision === 'antigua' && !admin) {
+      return `La fecha tiene más de ${DIAS_ATRAS_MAX} días. Revisa el día y el año; si es correcta, pide a un administrador que la registre.`
+    }
+    if (revision === 'antigua' && !motivoFecha.trim()) return `Escribe por qué se registra una fecha de más de ${DIAS_ATRAS_MAX} días.`
+    if (revision !== 'hoy' && !fechaConfirmada) return 'Marca la casilla para confirmar que la fecha es correcta.'
+    return null
   }
 
   return (
@@ -39,7 +51,10 @@ function CuerpoAplicar({ dosis, lotes, onCerrar, alExito }: Props & { lotes: Lot
       textoEnviar="Aplicar dosis"
       exito="Dosis aplicada."
       validar={validar}
-      enviar={() => ejecutar('fn_aplicar_dosis', { p_dosis_id: dosis.id, p_lote_id: Number(loteId), p_fecha_aplicada: localAISO(fecha) })}
+      enviar={() => ejecutar('fn_aplicar_dosis', {
+        p_dosis_id: dosis.id, p_lote_id: Number(loteId), p_fecha_aplicada: iso,
+        ...(revision === 'antigua' ? { p_motivo_fecha: motivoFecha.trim() } : {}),
+      })}
       alExito={alExito}
       onCerrar={onCerrar}
     >
@@ -56,7 +71,31 @@ function CuerpoAplicar({ dosis, lotes, onCerrar, alExito }: Props & { lotes: Lot
           ))}
         </CampoSelect>
       )}
-      <CampoTexto etiqueta="Fecha y hora de aplicación" type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      <CampoTexto
+        etiqueta="Fecha y hora de aplicación"
+        type="datetime-local"
+        value={fecha}
+        onChange={(e) => {
+          setFecha(e.target.value)
+          setFechaConfirmada(false)
+        }}
+      />
+      {iso && (revision === 'otro_dia' || revision === 'antigua') && (
+        <>
+          <p role="note" className="advertencia advertencia-fuerte">
+            Ojo: la fecha no es de hoy. El resguardo de leche se contará desde el {formatoFechaHora(iso)}.
+            {revision === 'antigua' && ` Tiene más de ${DIAS_ATRAS_MAX} días${admin ? ': escribe el motivo.' : ': solo un administrador puede registrarla.'}`}
+          </p>
+          {revision === 'antigua' && admin && (
+            <CampoArea etiqueta="Motivo de la fecha antigua" value={motivoFecha} onChange={(e) => setMotivoFecha(e.target.value)} maxLength={200} />
+          )}
+          <CampoCasilla
+            etiqueta={`Sí, la dosis se aplicó el ${formatoFechaHora(iso)}`}
+            checked={fechaConfirmada}
+            onChange={(e) => setFechaConfirmada(e.target.checked)}
+          />
+        </>
+      )}
     </FormularioDialogo>
   )
 }
